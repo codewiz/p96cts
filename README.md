@@ -194,6 +194,85 @@ These results need Copperline and `Z3660.card` built from git; the last
 release of either still fails some scenes.
 
 
+### PrismRTG
+
+[PrismRTG](https://github.com/lainejones/PrismRTG) takes the place of
+Picasso96: its own drivers, its own `Picasso96API.library` and
+`cybergraphics.library`, and patches over the graphics.library calls that
+reach the screen. A red cell is PrismRTG's own rendering rather than a card
+driver's. Measured on Amiberry's uaegfx board at 8, 16 and 32 bits, the
+depths PrismRTG offers there, red if the scene fails at any of them.
+
+| scene | uaegfx |
+|---|---|
+| DrawLine-solid | ✅ |
+| DrawLine-pattern | ✅ |
+| DrawLine-jam2 | ✅ |
+| DrawLine-inversvid | ✅ |
+| DrawLine-complement | ❌ |
+| RectFill-drawmodes | ❌ |
+| RectFill-edges | ✅ |
+| RectFill-invert | ✅ |
+| ClipBlit-overlap | ✅ |
+| ClipBlit-disjoint | ✅ |
+| BltTemplate-offsets | ✅ |
+| BltTemplate-sizes | ✅ |
+| BltTemplate-drawmodes | ✅ |
+| BltTemplate-masks | ✅ |
+| BltPattern-drawmodes | ❌ |
+| BltPattern-mask | ✅ |
+| BltPattern-phase | ✅ |
+| BltBitMap-minterms | ❌ |
+| BltBitMap-friend | ✅ |
+| BltBitMap-offsets | ✅ |
+| BltBitMap-sizes | ✅ |
+| BltBitMap-planemask | ❌ |
+| BltBitMap-writemask | ✅ |
+| BltBitMap-stencil | ✅ |
+| BltBitMap-shallow | ✅ |
+| BitMapScale-down | ❌ |
+| BitMapScale-up | ❌ |
+| BitMapScale-ratios | ✅\* |
+| ScrollRaster-directions | ✅ |
+| ScrollRaster-drawmodes | ✅ |
+| ScrollRaster-backfill | ✅ |
+| ScrollRaster-amounts | ❌ |
+| PixelArray-pens8 | ✅ |
+| PixelArray-lut8 | ✅ |
+| PixelArray-rgb | ✅ |
+| UnusedBits-write | ✅ |
+| UnusedBits-blit | ✅ |
+
+\* The truecolor runs differ only by the red flags and the extra column that
+the goldens record from P96's own overshoot (see Coverage below). PrismRTG
+scales truecolor pixel for pixel like its 8-bit output.
+
+- **DrawLine-complement**: the joints of a `PolyDraw()` are complemented twice.
+  graphics.library skips a line's first pixel unless `Move()` set `FRST_DOT`,
+  so each joint is drawn once.
+- **RectFill-drawmodes**, **BltPattern-drawmodes** (8-bit; the scenes are
+  palette-only): `JAM2 | INVERSVID | COMPLEMENT` leaves a `RectFill()`
+  untouched where P96 complements all of it, and in both `JAM2 | COMPLEMENT`
+  pattern columns the background phase comes out as the complement of P96's.
+- **BltBitMap-minterms** (32-bit): minterm `0x50`, NOT destination, inverts
+  the destination as a pen rather than as a color: `0x484855` becomes
+  `0xb4b4aa`, the color of the inverted pen, instead of `0xb7b7aa`.
+- **BltBitMap-planemask** (16 and 32-bit): blitting a planar source to a
+  truecolor screen ignores the plane mask, writing the color of the source pen
+  rather than of the pen with the masked planes dropped. 8-bit honours it.
+- **BitMapScale-down**, **-up**: fractional ratios pick other source pixels.
+  At 2:5 the reference takes columns 0, 3, 5, 8..., PrismRTG 0, 2, 5, 7...;
+  at 3:7 it repeats them 3, 2, 2 instead of 2, 3, 2. Integer ratios match.
+- **ScrollRaster-amounts**: a distance at or past the extent fills the whole
+  rectangle with BgPen, where P96 and graphics.library leave it untouched.
+
+The 16-bit runs read back differently too: PrismRTG's `p96ReadPixelArray()`
+widens 5- and 6-bit channels by repeating their top bits (`0x1f` becomes
+`0xff`), while P96 and CyberGraphX shift in zeros (`0xf8`). Every truecolor
+scene is read back that way, so 23 more 16-bit scenes fail on that alone. The
+table compares those runs on the bits a 5-6-5 pixel holds.
+
+
 ### AROS
 
 AROS has no Picasso96API.library, so the suite falls back to
