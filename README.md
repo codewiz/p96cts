@@ -323,11 +323,11 @@ carry those red flags: they record the reference faithfully, bug included,
 and get recaptured when it is fixed. The CLUT path agrees with `ScalerDiv`,
 so the 8-bit goldens carry none.
 
-Runs compare pens at depth 8 and canonical R8G8B8 readback at 15, 16 and 24.
-A 15/16-bit run renders its off-board reference in the screen's own quantized
-format, so both sides lose channel precision identically, and the guard wall
-samples what its shades actually read back rather than predicting each
-format's rounding.
+Runs compare pens at depth 8 and canonical R8G8B8 readback at 15, 16, 24
+and 32; 32-bit runs share the 24-bit goldens. A 15/16-bit run renders its
+off-board reference in the screen's own quantized format, so both sides lose
+channel precision identically, and the guard wall samples what its shades
+actually read back rather than predicting each format's rounding.
 
 Hooks with no coverage: `WriteYUVRect`, `ScrollPlanar`, `UpdatePlanar`. AROS
 calls none of them (see the TODO in `p96gfx_rtg.h`), so scenes for these would

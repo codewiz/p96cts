@@ -35,10 +35,9 @@ static const char *unavailable_reason(UWORD na) {
 }
 
 // Exact, not >=: a 15-bit request on P96's 16-bit entry opens a 16-bit
-// screen. Depth 24 also takes 32, which names the same screens.
+// screen, and a 24-bit one on a 32-bit entry gets a format with an alpha
+// byte, which a board offering both modes must get right separately.
 static bool depth_matches(int max_depth, int depth) {
-    if (depth == 24)
-        return max_depth >= 24;
     return max_depth == depth;
 }
 

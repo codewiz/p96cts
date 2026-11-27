@@ -175,13 +175,17 @@ static void free_args(struct RunOpts *o) {
 // unlayered ones: the two are meant to be compared against each other.
 // A clipped run compares against the same goldens: the pixels the clip
 // layers cover are excluded from the comparison instead.
+//
+// 32-bit runs compare against the 24-bit goldens: both read back as R8G8B8,
+// and the alpha byte is the UnusedBits scenes' business, not a color.
 static int set_depth(struct RunOpts *o, int depth) {
     o->depth = depth;
     o->bpp = depth > 8 ? 3 : 1;
     free(o->golden_buf);
     free(o->output_buf);
     o->golden_buf = o->output_buf = NULL;
-    if (asprintf(&o->golden_buf, "golden/%dx%dx%d", o->w, o->h, depth) < 0 ||
+    if (asprintf(&o->golden_buf, "golden/%dx%dx%d", o->w, o->h,
+                 depth == 32 ? 24 : depth) < 0 ||
         asprintf(&o->output_buf, "output/%s/%dx%dx%d%s",
                  o->monitor ? o->monitor : "softrast", o->w, o->h, depth,
                  o->clip ? "-clipped" : o->layer ? "-layered" : "") < 0) {
@@ -347,8 +351,9 @@ static int parse_args(struct RunOpts *o) {
     // canonicalizes to. 15/16-bit runs render their reference in the screen's
     // own quantized format (see reference_format() in rtg.c), so both sides
     // lose precision identically and keep their own golden sets.
-    if (o->depth != 8 && o->depth != 15 && o->depth != 16 && o->depth != 24) {
-        printf("depth %d is not supported (8, 15, 16 or 24)\n", o->depth);
+    if (o->depth != 8 && o->depth != 15 && o->depth != 16 && o->depth != 24 &&
+        o->depth != 32) {
+        printf("depth %d is not supported (8, 15, 16, 24 or 32)\n", o->depth);
         return RETURN_ERROR;
     }
 
@@ -605,7 +610,7 @@ int main(void) {
         // Every depth the run supports, each at the smallest mode that
         // contains the scene. A depth the monitor does not offer is noted and
         // skipped: boards legitimately lack pixel formats.
-        static const int DEPTHS[] = {8, 15, 16, 24};
+        static const int DEPTHS[] = {8, 15, 16, 24, 32};
 
         for (int i = 0; i < (int)countof(DEPTHS); i++) {
             const int depth = DEPTHS[i];

@@ -107,11 +107,11 @@ void rtg_close(void) {
 // implementation of the same primitives, independent of any card driver and of
 // the blitter. Only the leftmost part is drawn on and read back; the rest is
 // there to make the allocation refuse the card.
-// 24-bit runs render the reference in R8G8B8 no matter the screen's channel
-// order: readback canonicalizes to R8G8B8 anyway, so the formats compare
-// equal. 15/16-bit screens quantize channels to 5 or 6 bits as they render,
-// so their reference must be in the screen's exact format -- rendered at the
-// same precision, not converted to it afterwards.
+// 24 and 32-bit runs render the reference in R8G8B8 no matter the screen's
+// channel order: readback canonicalizes to R8G8B8 anyway, so the formats
+// compare equal. 15/16-bit screens quantize channels to 5 or 6 bits as they
+// render, so their reference must be in the screen's exact format -- rendered
+// at the same precision, not converted to it afterwards.
 static RGBFTYPE reference_format(struct Screen *scr, int depth) {
     if (depth <= 8)
         return RGBFB_CLUT;
@@ -169,7 +169,10 @@ static struct BitMap *gfx_alloc_reference(struct Screen *scr, int height,
     return bm;
 }
 
+// A 32-bit run gets the same R8G8B8 reference as a 24-bit one.
 struct BitMap *rtg_alloc_reference(struct Screen *scr, int height, int depth) {
+    if (depth > 24)
+        depth = 24;
     return P96Base ? p96_alloc_reference(scr, height, depth)
                    : gfx_alloc_reference(scr, height, depth);
 }
