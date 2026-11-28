@@ -200,52 +200,63 @@ release of either still fails some scenes.
 Picasso96: its own drivers, its own `Picasso96API.library` and
 `cybergraphics.library`, and patches over the graphics.library calls that
 reach the screen. A red cell is PrismRTG's own rendering rather than a card
-driver's. Measured on Amiberry's uaegfx board at 8, 16 and 32 bits, the
-depths PrismRTG offers there, red if the scene fails at any of them.
+driver's, red if the scene fails at any tested depth: uaegfx (Amiberry) at 8,
+16 and 32 bits, the depths PrismRTG offers there, and Z3660 (Copperline 1.3)
+at 8 and 32 bits.
 
-| scene | uaegfx |
-|---|---|
-| DrawLine-solid | ✅ |
-| DrawLine-pattern | ✅ |
-| DrawLine-jam2 | ✅ |
-| DrawLine-inversvid | ✅ |
-| DrawLine-complement | ❌ |
-| RectFill-drawmodes | ❌ |
-| RectFill-edges | ✅ |
-| RectFill-invert | ✅ |
-| ClipBlit-overlap | ✅ |
-| ClipBlit-disjoint | ✅ |
-| BltTemplate-offsets | ✅ |
-| BltTemplate-sizes | ✅ |
-| BltTemplate-drawmodes | ✅ |
-| BltTemplate-masks | ✅ |
-| BltPattern-drawmodes | ❌ |
-| BltPattern-mask | ✅ |
-| BltPattern-phase | ✅ |
-| BltBitMap-minterms | ❌ |
-| BltBitMap-friend | ✅ |
-| BltBitMap-offsets | ✅ |
-| BltBitMap-sizes | ✅ |
-| BltBitMap-planemask | ❌ |
-| BltBitMap-writemask | ✅ |
-| BltBitMap-stencil | ✅ |
-| BltBitMap-shallow | ✅ |
-| BitMapScale-down | ❌ |
-| BitMapScale-up | ❌ |
-| BitMapScale-ratios | ✅\* |
-| ScrollRaster-directions | ✅ |
-| ScrollRaster-drawmodes | ✅ |
-| ScrollRaster-backfill | ✅ |
-| ScrollRaster-amounts | ❌ |
-| PixelArray-pens8 | ✅ |
-| PixelArray-lut8 | ✅ |
-| PixelArray-rgb | ✅ |
-| UnusedBits-write | ✅ |
-| UnusedBits-blit | ✅ |
+| scene | uaegfx | Z3660 |
+|---|---|---|
+| DrawLine-solid | ✅ | ✅ |
+| DrawLine-pattern | ✅ | ✅ |
+| DrawLine-jam2 | ✅ | ✅ |
+| DrawLine-inversvid | ✅ | ✅ |
+| DrawLine-complement | [❌](https://github.com/lainejones/PrismRTG/pull/38) | ✅† |
+| RectFill-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† |
+| RectFill-edges | ✅ | ✅ |
+| RectFill-invert | ✅ | ✅ |
+| ClipBlit-overlap | ✅ | ✅ |
+| ClipBlit-disjoint | ✅ | ✅ |
+| BltTemplate-offsets | ✅ | ✅ |
+| BltTemplate-sizes | ✅ | ✅ |
+| BltTemplate-drawmodes | ✅ | ✅ |
+| BltTemplate-masks | ✅ | ✅ |
+| BltPattern-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† |
+| BltPattern-mask | ✅ | ✅ |
+| BltPattern-phase | ✅ | ✅ |
+| BltBitMap-minterms | [❌](https://github.com/lainejones/PrismRTG/pull/42) | [❌](https://github.com/lainejones/PrismRTG/pull/42) |
+| BltBitMap-friend | ✅ | ✅ |
+| BltBitMap-offsets | ✅ | ✅ |
+| BltBitMap-sizes | ✅ | ✅ |
+| BltBitMap-planemask | [❌](https://github.com/lainejones/PrismRTG/pull/41) | [❌](https://github.com/lainejones/PrismRTG/pull/41) |
+| BltBitMap-writemask | ✅ | ✅ |
+| BltBitMap-stencil | ✅ | ✅ |
+| BltBitMap-shallow | ✅ | ✅ |
+| BitMapScale-down | ❌ | ❌ |
+| BitMapScale-up | ❌ | ❌ |
+| BitMapScale-ratios | ✅\* | ✅\* |
+| ScrollRaster-directions | ✅ | ✅ |
+| ScrollRaster-drawmodes | ✅ | ✅ |
+| ScrollRaster-backfill | ✅ | ✅ |
+| ScrollRaster-amounts | ❌ | ❌ |
+| PixelArray-pens8 | ✅ | ✅ |
+| PixelArray-lut8 | ✅ | ✅ |
+| PixelArray-rgb | ✅ | ✅ |
+| UnusedBits-write | ✅ | ✅ |
+| UnusedBits-blit | ✅ | ✅ |
 
 \* The truecolor runs differ only by the red flags and the extra column that
 the goldens record from P96's own overshoot (see Coverage below). PrismRTG
 scales truecolor pixel for pixel like its 8-bit output.
+
+A linked ❌ has a fix in that PrismRTG pull request. † Measured with
+[#38](https://github.com/lainejones/PrismRTG/pull/38) and
+[#39](https://github.com/lainejones/PrismRTG/pull/39) applied; PrismRTG 1.4.1
+fails them.
+
+The Z3660 16-bit runs are left out: Copperline 1.3's emulation of the board's
+drawing commands takes a 16-bit color from the wrong half of the command's
+color word, so every hardware fill, line and template comes out black. The
+firmware takes the first two bytes, which is where PrismRTG puts it.
 
 - **DrawLine-complement**: the joints of a `PolyDraw()` are complemented twice.
   graphics.library skips a line's first pixel unless `Move()` set `FRST_DOT`,
