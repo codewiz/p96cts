@@ -187,57 +187,56 @@ A ❌ links to the bug it found. A `-` is untested.
 
 [PrismRTG](https://github.com/lainejones/PrismRTG) replaces Picasso96 with its
 own drivers, `Picasso96API.library` and `cybergraphics.library`, and patches
-graphics.library's rendering calls, so a red cell is PrismRTG's own rendering. Tested on uaegfx (Amiberry) at 8, 16 and 32 bits and on Z3660
-(Copperline 1.3) at 8 and 32 bits; red if any depth fails.
+graphics.library's rendering calls, so a red cell is PrismRTG's own
+rendering. Tested on uaegfx and ZZ9000 (Amiberry) at 8, 16 and 32 bits and on
+Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth fails.
 
-| scene | uaegfx | Z3660 |
-|---|---|---|
-| DrawLine-solid | ✅ | ✅ |
-| DrawLine-pattern | ✅ | ✅ |
-| DrawLine-jam2 | ✅ | ✅ |
-| DrawLine-inversvid | ✅ | ✅ |
-| DrawLine-complement | [❌](https://github.com/lainejones/PrismRTG/pull/38) | ✅† |
-| RectFill-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† |
-| RectFill-edges | ✅ | ✅ |
-| RectFill-invert | ✅ | ✅ |
-| ClipBlit-overlap | ✅ | ✅ |
-| ClipBlit-disjoint | ✅ | ✅ |
-| BltTemplate-offsets | ✅ | ✅ |
-| BltTemplate-sizes | ✅ | ✅ |
-| BltTemplate-drawmodes | ✅ | ✅ |
-| BltTemplate-masks | ✅ | ✅ |
-| BltPattern-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† |
-| BltPattern-mask | ✅ | ✅ |
-| BltPattern-phase | ✅ | ✅ |
-| BltBitMap-minterms | [❌](https://github.com/lainejones/PrismRTG/pull/42) | [❌](https://github.com/lainejones/PrismRTG/pull/42) |
-| BltBitMap-friend | ✅ | ✅ |
-| BltBitMap-offsets | ✅ | ✅ |
-| BltBitMap-sizes | ✅ | ✅ |
-| BltBitMap-planemask | [❌](https://github.com/lainejones/PrismRTG/pull/41) | [❌](https://github.com/lainejones/PrismRTG/pull/41) |
-| BltBitMap-writemask | ✅ | ✅ |
-| BltBitMap-stencil | ✅ | ✅ |
-| BltBitMap-shallow | ✅ | ✅ |
-| BitMapScale-down | ❌ | ❌ |
-| BitMapScale-up | ❌ | ❌ |
-| BitMapScale-ratios | ✅\* | ✅\* |
-| ScrollRaster-directions | ✅ | ✅ |
-| ScrollRaster-drawmodes | ✅ | ✅ |
-| ScrollRaster-backfill | ✅ | ✅ |
-| ScrollRaster-amounts | ❌ | ❌ |
-| PixelArray-pens8 | ✅ | ✅ |
-| PixelArray-lut8 | ✅ | ✅ |
-| PixelArray-rgb | ✅ | ✅ |
-| UnusedBits-write | ✅ | ✅ |
-| UnusedBits-blit | ✅ | ✅ |
+| scene | uaegfx | ZZ9000 | Z3660 |
+|---|---|---|---|
+| DrawLine-solid | ✅ | ✅ | ✅ |
+| DrawLine-pattern | ✅ | ✅ | ✅ |
+| DrawLine-jam2 | ✅ | ✅ | ✅ |
+| DrawLine-inversvid | ✅ | ✅ | ✅ |
+| DrawLine-complement | [❌](https://github.com/lainejones/PrismRTG/pull/38) | ✅† | ✅† |
+| RectFill-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† | ✅† |
+| RectFill-edges | ✅ | ✅ | ✅ |
+| RectFill-invert | ✅ | ✅ | ✅ |
+| ClipBlit-overlap | ✅ | ✅ | ✅ |
+| ClipBlit-disjoint | ✅ | ✅ | ✅ |
+| BltTemplate-offsets | ✅ | ✅ | ✅ |
+| BltTemplate-sizes | ✅ | ✅ | ✅ |
+| BltTemplate-drawmodes | ✅ | ✅ | ✅ |
+| BltTemplate-masks | ✅ | ✅ | ✅ |
+| BltPattern-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† | ✅† |
+| BltPattern-mask | ✅ | ✅ | ✅ |
+| BltPattern-phase | ✅ | ✅ | ✅ |
+| BltBitMap-minterms | [❌](https://github.com/lainejones/PrismRTG/pull/42) | ✅† | [❌](https://github.com/lainejones/PrismRTG/pull/42) |
+| BltBitMap-friend | ✅ | ✅ | ✅ |
+| BltBitMap-offsets | ✅ | ✅ | ✅ |
+| BltBitMap-sizes | ✅ | ✅ | ✅ |
+| BltBitMap-planemask | [❌](https://github.com/lainejones/PrismRTG/pull/41) | ✅† | [❌](https://github.com/lainejones/PrismRTG/pull/41) |
+| BltBitMap-writemask | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | ✅ | ✅ | ✅ |
+| BltBitMap-shallow | ✅ | ✅ | ✅ |
+| BitMapScale-down | ❌ | ❌ | ❌ |
+| BitMapScale-up | ❌ | ❌ | ❌ |
+| BitMapScale-ratios | ✅\* | ✅\* | ✅\* |
+| ScrollRaster-directions | ✅ | ✅ | ✅ |
+| ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
+| ScrollRaster-backfill | ✅ | ✅ | ✅ |
+| ScrollRaster-amounts | ❌ | ❌ | ❌ |
+| PixelArray-pens8 | ✅ | ✅ | ✅ |
+| PixelArray-lut8 | ✅ | ✅ | ✅ |
+| PixelArray-rgb | ✅ | ✅ | ✅ |
+| UnusedBits-write | ✅ | ✅ | ✅ |
+| UnusedBits-blit | ✅ | ✅ | ✅ |
 
 A linked ❌ has a fix in that PrismRTG pull request.
 
 \* Only the red flags and extra column that the truecolor goldens record from
 P96's own overshoot (see Coverage).
 
-† With [#38](https://github.com/lainejones/PrismRTG/pull/38) and
-[#39](https://github.com/lainejones/PrismRTG/pull/39) applied; 1.4.1 fails
-them.
+† With the fix from the same row's pull request applied; 1.4.1 fails it.
 
 - **DrawLine-complement**: `PolyDraw()` joints are complemented twice;
   graphics.library skips a line's first pixel unless `FRST_DOT` is set.
