@@ -13,14 +13,21 @@
 // dx and dy are the distance the contents move towards (0,0), so a positive dy
 // scrolls the picture up and vacates a strip along the bottom edge.
 
+#include <graphics/clip.h>
 #include <graphics/gfxmacros.h>
+#include <graphics/layers.h>
 #include <graphics/rastport.h>
+#include <proto/exec.h>
 #include <proto/graphics.h>
+#include <proto/layers.h>
+#include <utility/hooks.h>
 
 #include "p96cts.h"
 #include "countof.h"
 #include "gfx.h"
 #include "backdrop.h"
+
+extern struct Library *LayersBase;
 
 // Pens with their bits spread across the byte, so a wrong one is not a near
 // miss of a right one.
@@ -109,13 +116,15 @@ static void mode_tile(struct RastPort *rp, SHORT x, SHORT y, SHORT tw, SHORT th,
         ScrollRaster(rp, 0, band, x, y, x + tw - 1, y + th - 1);
 }
 
-// The tile grid both scroll calls render, so their goldens differ only where
-// the calls do: in the vacated strip along the bottom of each tile.
+// The eight draw modes across, one tile each. Only the mode varies between
+// tiles, so the strips read out how graphics.library asks for the vacated area
+// to be filled -- the one thing about ScrollRaster a caller cannot see any
+// other way.
 //
 // Scrolling the backdrop is what makes it readable. A column that moved by the
 // wrong amount breaks the horizon against its neighbours, where flat bands
 // would look alike however far they slid.
-static void mode_grid(struct RastPort *rp, SHORT w, SHORT h, bool bf) {
+static void t_drawmodes(struct RastPort *rp, SHORT w, SHORT h) {
     SHORT tw = w / COLS;
     SHORT th = h - 16;
 
@@ -124,30 +133,124 @@ static void mode_grid(struct RastPort *rp, SHORT w, SHORT h, bool bf) {
         return;
 
     for (SHORT c = 0; c < COLS; c++)
-        mode_tile(rp, c * tw, 8, tw, th, BANDS[c], MODES[c], bf);
-}
-
-// The eight draw modes across, one tile each. Only the mode varies between
-// tiles, so the strips read out how graphics.library asks for the vacated area
-// to be filled -- the one thing about ScrollRaster a caller cannot see any
-// other way.
-static void t_drawmodes(struct RastPort *rp, SHORT w, SHORT h) {
-    mode_grid(rp, w, h, false);
+        mode_tile(rp, c * tw, 8, tw, th, BANDS[c], MODES[c], false);
 }
 
 // --- backfill ---------------------------------------------------------------
 
-// The same grid through ScrollRasterBF(), which vacates with EraseRect()
-// instead of RectFill(). This RastPort has no Layer, so there is no BackFill
-// hook and EraseRect() simply clears. That is the assertion: the draw mode and
-// both pens stop mattering, and every strip comes out pen 0.
+// The backfill hook message, from the InstallLayerHook() autodoc; the NDK
+// headers lack it. Bounds is the rectangle to fill in RastPort coordinates,
+// OffsetX/OffsetY its top left corner in layer coordinates.
+struct BackFillMessage {
+    struct Layer *Layer;
+    struct Rectangle Bounds;
+    LONG OffsetX;
+    LONG OffsetY;
+};
+
+#define STRIPE_A 0x3C
+#define STRIPE_B 0xC3
+
+// Stripe phase of the pixel at layer coordinates (lx, ly). 2x + y rather than
+// x + y, so swapped X and Y offsets also shift the stripes.
+static LONG stripe(LONG lx, LONG ly) {
+    return ((2 * lx + ly) >> 2) & 1;
+}
+
+// Backfill hook drawing diagonal stripes in layer coordinates, so the pattern
+// does not depend on how the area is split into rectangles. Fills each row one
+// run at a time.
+static ULONG stripe_hook(struct Hook *hook __asm("a0"),
+                         struct RastPort *rp __asm("a2"),
+                         struct BackFillMessage *m __asm("a1")) {
+    const LONG ox = m->OffsetX - m->Bounds.MinX;
+    const LONG oy = m->OffsetY - m->Bounds.MinY;
+
+    (void)hook;
+    for (LONG y = m->Bounds.MinY; y <= m->Bounds.MaxY; y++) {
+        for (LONG x = m->Bounds.MinX; x <= m->Bounds.MaxX;) {
+            const LONG s = stripe(ox + x, oy + y);
+            LONG end = x;
+
+            while (end < m->Bounds.MaxX && stripe(ox + end + 1, oy + y) == s)
+                end++;
+            gfx_fill(rp, (SHORT)x, (SHORT)y, (SHORT)end, (SHORT)y,
+                     gfx_pen(s ? STRIPE_A : STRIPE_B));
+            x = end + 1;
+        }
+    }
+    return 0;
+}
+
+// Origin of the scene's layer: odd and different on each axis, so layer and
+// bitmap coordinates differ, and so do the X and Y offsets.
+#define HOOK_LAYER_X 3
+#define HOOK_LAYER_Y 5
+
+// ScrollRasterBF() fills the vacated strip with EraseRect() instead of
+// RectFill(). The grid has 16 tiles at half the width, each draw mode on an
+// even and an odd tile.
 //
-// Reusing the drawmodes grid is what gives it teeth. An implementation that
-// reaches BF through ScrollRaster's fill path -- the obvious way to write it --
-// reproduces the drawmodes strips here and fails. The backdrop uses no pen 0,
-// so a strip holding it is unambiguous.
+// Even tiles draw through the scene's RastPort. Bare, EraseRect() clears;
+// under LAYER, the layer's default backfill clears too. Every strip must come
+// out pen 0, which the backdrop does not use, whatever the draw mode and pens.
+// An implementation that fills through ScrollRaster()'s RectFill() path draws
+// the drawmodes strips instead.
+//
+// Odd tiles draw through a simple-refresh layer of the scene's own, with the
+// striped backfill hook, which EraseRect() must call. A strip left primed,
+// cleared or filled with a pen means it did not; misaligned stripes mean wrong
+// bounds or offsets.
+//
+// The layer is created and deleted without backfill, so the backdrop and the
+// tiles survive both, and the scene draws the same bare and under LAYER. Odd
+// tiles scroll 2 more than even ones, keeping all 16 distances distinct and
+// odd.
 static void t_backfill(struct RastPort *rp, SHORT w, SHORT h) {
-    mode_grid(rp, w, h, true);
+    struct Library *opened = NULL;
+    // Cast through void (*)(void) for -Wcast-function-type: the hook takes
+    // register arguments, HOOKFUNC none.
+    struct Hook hook = {.h_Entry = (HOOKFUNC)(void (*)(void))stripe_hook};
+    const SHORT tw = w / (2 * COLS), th = h - 16;
+    struct Layer_Info *li = NULL;
+    struct Layer *l = NULL;
+
+    backdrop(rp, w, h);
+    if (tw < 8 || th < (BAND_MAX + 2) * 2)
+        return;
+
+    if (!LayersBase)
+        LayersBase = opened = OpenLibrary((STRPTR)"layers.library", 39);
+    if (LayersBase && (li = NewLayerInfo())) {
+        InstallLayerInfoHook(li, LAYERS_NOBACKFILL);
+        l = CreateUpfrontHookLayer(li, rp->BitMap, HOOK_LAYER_X, HOOK_LAYER_Y,
+                                   w - 1, h - 1, LAYERSIMPLE,
+                                   LAYERS_NOBACKFILL, NULL);
+        if (l)
+            InstallLayerHook(l, &hook);
+    }
+
+    for (SHORT c = 0; c < 2 * COLS; c++) {
+        const SHORT band = BANDS[c / 2] + (c & 1) * 2;
+
+        if (!(c & 1))
+            mode_tile(rp, c * tw, 8, tw, th, band, MODES[c / 2], true);
+        else if (l)
+            mode_tile(l->rp, c * tw - HOOK_LAYER_X, 8 - HOOK_LAYER_Y, tw, th,
+                      band, MODES[c / 2], true);
+    }
+    WaitBlit();
+
+    if (l) {
+        InstallLayerHook(l, LAYERS_NOBACKFILL);
+        DeleteLayer(0, l);
+    }
+    if (li)
+        DisposeLayerInfo(li);
+    if (opened) {
+        CloseLibrary(opened);
+        LayersBase = NULL;
+    }
 }
 
 // --- amounts ----------------------------------------------------------------
@@ -190,6 +293,7 @@ static const struct P96Test TESTS[] = {
     // layers obscure turns into unrepainted damage at the destination.
     {.name = "directions", .fn = t_directions, .no_clip = true},
     {.name = "drawmodes", .fn = t_drawmodes, .no_clip = true},
+    // backfill also because its own layer would cover the clip layers.
     {.name = "backfill", .fn = t_backfill, .no_clip = true},
     {.name = "amounts", .fn = t_amounts, .no_clip = true},
 };
