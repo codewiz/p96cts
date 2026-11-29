@@ -194,41 +194,41 @@ depth fails. The Z3660 gets a separate 16-bit column because it differs.
 
 | scene | uaegfx | ZZ9000 | Z3660 | Z3660 16-bit |
 |---|---|---|---|---|
-| DrawLine-solid | ✅ | ✅ | ✅ | ❌ |
+| DrawLine-solid | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | DrawLine-pattern | ✅ | ✅ | ✅ | ✅ |
 | DrawLine-jam2 | ✅ | ✅ | ✅ | ✅ |
 | DrawLine-inversvid | ✅ | ✅ | ✅ | ✅ |
-| DrawLine-complement | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | ❌ |
+| DrawLine-complement | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | RectFill-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | - |
-| RectFill-edges | ✅ | ✅ | ✅ | ❌ |
-| RectFill-invert | ✅ | ✅ | ✅ | ❌ |
+| RectFill-edges | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| RectFill-invert | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | ClipBlit-overlap | ✅ | ✅ | ✅ | ✅ |
 | ClipBlit-disjoint | ✅ | ✅ | ✅ | ✅ |
-| BltTemplate-offsets | ✅ | ✅ | ✅ | ❌ |
-| BltTemplate-sizes | ✅ | ✅ | ✅ | ❌ |
-| BltTemplate-drawmodes | ✅ | ✅ | ✅ | ❌ |
+| BltTemplate-offsets | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| BltTemplate-sizes | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| BltTemplate-drawmodes | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | BltTemplate-masks | ✅ | ✅ | ✅ | - |
 | BltPattern-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | - |
 | BltPattern-mask | ✅ | ✅ | ✅ | ✅ |
 | BltPattern-phase | ✅ | ✅ | ✅ | ✅ |
-| BltBitMap-minterms | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | ❌ |
+| BltBitMap-minterms | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | BltBitMap-friend | ✅ | ✅ | ✅ | - |
-| BltBitMap-offsets | ✅ | ✅ | ✅ | ❌ |
-| BltBitMap-sizes | ✅ | ✅ | ✅ | ❌ |
-| BltBitMap-planemask | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | ❌ |
+| BltBitMap-offsets | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| BltBitMap-sizes | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| BltBitMap-planemask | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | BltBitMap-writemask | ✅ | ✅ | ✅ | - |
-| BltBitMap-stencil | ✅ | ✅ | ✅ | ❌ |
-| BltBitMap-shallow | ✅ | ✅ | ✅ | ❌ |
+| BltBitMap-stencil | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| BltBitMap-shallow | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | BitMapScale-down | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) |
 | BitMapScale-up | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) |
 | BitMapScale-ratios | ✅\* | ✅\* | ✅\* | ✅\* |
-| ScrollRaster-directions | ✅ | ✅ | ✅ | ❌ |
-| ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ❌ |
-| ScrollRaster-backfill | ✅ | ✅ | ✅ | ❌ |
+| ScrollRaster-directions | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| ScrollRaster-drawmodes | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| ScrollRaster-backfill | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | ScrollRaster-amounts | ❌ | ❌ | ❌ | ❌ |
 | PixelArray-pens8 | ✅ | ✅ | ✅ | - |
-| PixelArray-lut8 | ✅ | ✅ | ✅ | ❌ |
-| PixelArray-rgb | ✅ | ✅ | ✅ | ❌ |
+| PixelArray-lut8 | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| PixelArray-rgb | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | UnusedBits-write | ✅ | ✅ | ✅ | - |
 | UnusedBits-blit | ✅ | ✅ | ✅ | - |
 
@@ -243,7 +243,8 @@ P96's own overshoot (see Coverage).
 - **ScrollRaster-amounts**: a scroll at or past the extent fills the rectangle
   with BgPen, where P96 leaves it untouched.
 
-The Z3660 16-bit column is red from Copperline 1.3, not PrismRTG: it takes a
+The Z3660 16-bit column is red from Copperline 1.3, not PrismRTG
+([#1016](https://github.com/CopperlineHQ/Copperline/issues/1016)): it takes a
 16-bit color from the wrong half of the board's command word, so hardware
 fills, solid lines and templates read back black. What PrismRTG draws on the
 CPU passes.
