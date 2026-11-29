@@ -242,10 +242,7 @@ P96's own overshoot (see Coverage).
 - **ScrollRaster-amounts**: a scroll at or past the extent fills the rectangle
   with BgPen, where P96 leaves it untouched.
 
-At 16 bits, `p96ReadPixelArray()` widens channels by repeating their top bits
-(`0x1f` becomes `0xff`) where P96 shifts in zeros (`0xf8`), which fails 23
-more scenes on readback alone; the table ignores those low bits. The Z3660
-16-bit runs are left out: Copperline 1.3 takes a 16-bit color from the wrong
+The Z3660 16-bit runs are left out: Copperline 1.3 takes a 16-bit color from the wrong
 half of the board's command word, so its hardware fills come out black.
 
 
@@ -365,7 +362,10 @@ row, so the 15, 16 and 24-bit goldens carry red flags until P96 is fixed. The
 
 Runs compare pens at depth 8 and R8G8B8 readback at 15, 16, 24 and 32; 32-bit
 runs share the 24-bit goldens. A 15/16-bit run renders its reference in the
-screen's own format, so both sides lose the same precision.
+screen's own format, so both sides lose the same precision. Widening a 5 or
+6-bit channel to 8 bits on readback is left open: P96 shifts in zeros
+(`0x1f` becomes `0xf8`), PrismRTG repeats the top bits (`0xff`), and any value
+from the one to the other passes.
 
 Hooks with no coverage: `WriteYUVRect`, `ScrollPlanar`, `UpdatePlanar`. AROS
 calls none of them, so scenes for these would only exercise AmigaOS.

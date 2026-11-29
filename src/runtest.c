@@ -75,6 +75,27 @@ static char *out_path(const struct TestOpts *o, const char *name,
     return path;
 }
 
+// One channel of a 15/16-bit pixel read back as 8 bits. Nothing specifies how
+// the 5 or 6 bits get widened: P96 shifts in zeros, which is what the goldens
+// hold, while repeating the channel's top bits is the more exact conversion.
+// Both are right, so any value from the first to the second passes.
+static bool channel_matches(UBYTE got, UBYTE gold, int bits) {
+    return got >= gold && got <= (UBYTE)(gold | (gold >> bits));
+}
+
+// Whether the pixel at byte offset p matches the golden.
+static bool pixel_matches(const UBYTE *idx, const UBYTE *gold, ULONG p,
+                          const struct TestOpts *o) {
+    if (o->depth == 15 || o->depth == 16) {
+        const int green = o->depth == 16 ? 6 : 5;
+
+        return channel_matches(idx[p], gold[p], 5) &&
+               channel_matches(idx[p + 1], gold[p + 1], green) &&
+               channel_matches(idx[p + 2], gold[p + 2], 5);
+    }
+    return !memcmp(idx + p, gold + p, o->bpp);
+}
+
 // The comparison itself: how many pixels differ from the golden. Pixels under
 // the obscuring clip layers are excluded -- what a readback returns there is
 // not the scene's output -- as they are from the diff listing and diff image.
@@ -86,8 +107,7 @@ static ULONG count_diffs(const UBYTE *idx, const UBYTE *gold,
         for (SHORT x = 0; x < o->w; x++) {
             ULONG p = ((ULONG)y * o->w + x) * o->bpp;
 
-            if (!layer_point_obscured(x, y) &&
-                memcmp(idx + p, gold + p, o->bpp))
+            if (!layer_point_obscured(x, y) && !pixel_matches(idx, gold, p, o))
                 bad++;
         }
     return bad;
@@ -119,7 +139,7 @@ static bool write_failure_images(const char *name, const UBYTE *idx,
         for (SHORT x = 0; x < o->w; x++) {
             ULONG p = ((ULONG)y * o->w + x) * bpp;
             bool same = layer_point_obscured(x, y) ||
-                        !memcmp(idx + p, gold + p, bpp);
+                        pixel_matches(idx, gold, p, o);
             if (bpp != 3) {
                 d[p] = !same ? 2 : (gold[p] ? 5 : 0);
             } else if (!same) {
@@ -168,7 +188,7 @@ static bool diff_scene(const char *name, ULONG us, const UBYTE *idx,
     for (SHORT y = 0; y < o->h && shown < MAX_REPORTED_DIFFS; y++)
         for (SHORT x = 0; x < o->w && shown < MAX_REPORTED_DIFFS; x++) {
             ULONG p = ((ULONG)y * o->w + x) * bpp;
-            if (layer_point_obscured(x, y) || !memcmp(idx + p, gold + p, bpp))
+            if (layer_point_obscured(x, y) || pixel_matches(idx, gold, p, o))
                 continue;
             if (bpp == 3)
                 rptf("       at %3d,%3d golden %02X%02X%02X, got %02X%02X%02X",
