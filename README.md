@@ -188,8 +188,9 @@ A ❌ links to the bug it found. A `-` is untested.
 [PrismRTG](https://github.com/lainejones/PrismRTG) replaces Picasso96 with its
 own drivers, `Picasso96API.library` and `cybergraphics.library`, and patches
 graphics.library's rendering calls, so a red cell is PrismRTG's own
-rendering. Tested on uaegfx and ZZ9000 (Amiberry) at 8, 16 and 32 bits and on
-Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth fails.
+rendering. Tested from current main on uaegfx and ZZ9000 (Amiberry) at 8, 16
+and 32 bits and on Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth
+fails.
 
 | scene | uaegfx | ZZ9000 | Z3660 |
 |---|---|---|---|
@@ -197,8 +198,8 @@ Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth fails.
 | DrawLine-pattern | ✅ | ✅ | ✅ |
 | DrawLine-jam2 | ✅ | ✅ | ✅ |
 | DrawLine-inversvid | ✅ | ✅ | ✅ |
-| DrawLine-complement | [❌](https://github.com/lainejones/PrismRTG/pull/38) | ✅† | ✅† |
-| RectFill-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† | ✅† |
+| DrawLine-complement | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) |
+| RectFill-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) |
 | RectFill-edges | ✅ | ✅ | ✅ |
 | RectFill-invert | ✅ | ✅ | ✅ |
 | ClipBlit-overlap | ✅ | ✅ | ✅ |
@@ -207,14 +208,14 @@ Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth fails.
 | BltTemplate-sizes | ✅ | ✅ | ✅ |
 | BltTemplate-drawmodes | ✅ | ✅ | ✅ |
 | BltTemplate-masks | ✅ | ✅ | ✅ |
-| BltPattern-drawmodes | [❌](https://github.com/lainejones/PrismRTG/pull/39) | ✅† | ✅† |
+| BltPattern-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) |
 | BltPattern-mask | ✅ | ✅ | ✅ |
 | BltPattern-phase | ✅ | ✅ | ✅ |
-| BltBitMap-minterms | [❌](https://github.com/lainejones/PrismRTG/pull/42) | ✅† | [❌](https://github.com/lainejones/PrismRTG/pull/42) |
+| BltBitMap-minterms | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) |
 | BltBitMap-friend | ✅ | ✅ | ✅ |
 | BltBitMap-offsets | ✅ | ✅ | ✅ |
 | BltBitMap-sizes | ✅ | ✅ | ✅ |
-| BltBitMap-planemask | [❌](https://github.com/lainejones/PrismRTG/pull/41) | ✅† | [❌](https://github.com/lainejones/PrismRTG/pull/41) |
+| BltBitMap-planemask | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) |
 | BltBitMap-writemask | ✅ | ✅ | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
@@ -231,21 +232,11 @@ Z3660 (Copperline 1.3) at 8 and 32 bits; red if any depth fails.
 | UnusedBits-write | ✅ | ✅ | ✅ |
 | UnusedBits-blit | ✅ | ✅ | ✅ |
 
-A linked ❌ has a fix in that PrismRTG pull request.
+A linked ✅ was fixed by that PrismRTG pull request; 1.4.1 fails it.
 
 \* Only the red flags and extra column that the truecolor goldens record from
 P96's own overshoot (see Coverage).
 
-† With the fix from the same row's pull request applied; 1.4.1 fails it.
-
-- **DrawLine-complement**: `PolyDraw()` joints are complemented twice;
-  graphics.library skips a line's first pixel unless `FRST_DOT` is set.
-- **RectFill-drawmodes**, **BltPattern-drawmodes**: `JAM2 | COMPLEMENT` fills
-  invert only the pattern's set bits, where P96 inverts the whole area.
-- **BltBitMap-minterms** (32-bit): minterm `0x50` inverts the destination's
-  pen instead of its color.
-- **BltBitMap-planemask** (16 and 32-bit): a pen source blitted onto truecolor
-  ignores the plane mask.
 - **BitMapScale-down**, **-up**: fractional ratios pick other source pixels;
   at 2:5, columns 0, 2, 5, 7... instead of 0, 3, 5, 8....
 - **ScrollRaster-amounts**: a scroll at or past the extent fills the rectangle
