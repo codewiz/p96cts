@@ -44,7 +44,6 @@
 // below for a source y offset to reach.
 #define SRC_W P96CTS_GLYPH_W
 #define SRC_H P96CTS_GLYPH_H
-#define SRC_MOD P96CTS_GLYPH_MOD
 
 // Every pen instead of the glyph's four, for the one scene that needs them:
 // adjacent pixels differ in several bits in both axes and no row repeats, so
@@ -350,30 +349,69 @@ static void t_writemask(struct RastPort *rp, SHORT w, SHORT h) {
 // for, and in chip memory, which it insists on. A diagonal edge with a notch
 // in it, so a mask read a word or a row off leaves a step in the outline, and
 // asymmetric in both axes so a flipped mask cannot look right.
-static PLANEPTR build_stencil(void) {
-    PLANEPTR m = AllocRaster(SRC_W, SRC_H);
+//
+// w is the width of the source it goes with (a multiple of 16), and the
+// outline starts shift pixels in, where that source holds the glyph.
+static PLANEPTR build_stencil(SHORT w, SHORT shift) {
+    SHORT mod = w / 8;
+    PLANEPTR m = AllocRaster(w, SRC_H);
 
     if (!m)
         return NULL;
-    memset(m, 0, (size_t)SRC_MOD * SRC_H);
+    memset(m, 0, (size_t)mod * SRC_H);
 
     for (SHORT y = 0; y < SRC_H; y++)
         for (SHORT x = 0; x < SRC_W; x++) {
             bool set = x >= y && x < SRC_W - y / 2;
+            SHORT mx = x + shift;
 
             if (y >= 4 && y < 7 && x >= 12 && x < 20)
                 set = false; // the notch
             if (set)
-                m[y * SRC_MOD + x / 8] |= (UBYTE)(0x80 >> (x % 8));
+                m[y * mod + mx / 8] |= (UBYTE)(0x80 >> (mx % 8));
         }
 
     return m;
+}
+
+// On the copy bands every other stencil blit comes from a bitmap in the
+// screen's own format instead, the off-screen buffer an icon or a gadget
+// image is usually drawn from. It holds the glyph shifted right by a
+// different amount each time, blitted from that source x through a stencil
+// shifted to match, and in two pieces of odd widths, so the picture is the
+// planar blit's and the golden is shared; only the path differs. Its width
+// leaves room for the largest shift and keeps the stencil rows a whole
+// number of words.
+//
+// Not on the invert bands: from a truecolor friend the invert minterm
+// inverts the color, from a planar source the pen.
+#define FRIEND_W 64
+#define FRIEND_SPLIT 19
+static const SHORT FRIEND_SHIFT[] = {2, 5, 8, 15};
+
+static void friend_stencil(struct RastPort *rp, struct RastPort *frp,
+                           struct BitMap *glyph_bm, SHORT shift, SHORT x,
+                           SHORT y, UBYTE minterm) {
+    PLANEPTR m = build_stencil(FRIEND_W, shift);
+
+    if (!m)
+        return;
+    BltBitMapRastPort(glyph_bm, 0, 0, frp, shift, 0, SRC_W, SRC_H, 0xC0);
+    BltMaskBitMapRastPort(frp->BitMap, shift, 0, rp, x, y, FRIEND_SPLIT, SRC_H,
+                          minterm, m);
+    BltMaskBitMapRastPort(frp->BitMap, shift + FRIEND_SPLIT, 0, rp,
+                          x + FRIEND_SPLIT, y, SRC_W - FRIEND_SPLIT, SRC_H,
+                          minterm, m);
+    WaitBlit();
+    FreeRaster(m, FRIEND_W, SRC_H);
 }
 
 static void t_stencil(struct RastPort *rp, SHORT w, SHORT h) {
     SHORT band = h / 4;
     struct GlyphPlanar s;
     PLANEPTR stencil;
+    struct BitMap *fb;
+    struct RastPort frp;
 
     gfx_clear(rp, w, h, 0);
     SetDrMd(rp, JAM1);
@@ -387,23 +425,41 @@ static void t_stencil(struct RastPort *rp, SHORT w, SHORT h) {
         glyph_free_planar(&s);
         return;
     }
-    if (!(stencil = build_stencil())) {
+    if (!(stencil = build_stencil(SRC_W, 0))) {
         glyph_free_planar(&s);
         return;
     }
+    if (!(fb = rtg_alloc_friend(rp->BitMap, FRIEND_W, SRC_H))) {
+        FreeRaster(stencil, SRC_W, SRC_H);
+        glyph_free_planar(&s);
+        return;
+    }
+    // Copied rather than InitRastPort'd, as in t_friend.
+    frp = *rp;
+    frp.Layer = NULL;
+    frp.BitMap = fb;
 
-    for (SHORT r = 0; r < 4; r++) {
+    for (SHORT r = 0, k = 0; r < 4; r++) {
         SHORT y = r * band + (band - SRC_H) / 2;
         // The copy minterm on the first two bands, the invert minterm on the
         // last two, each at an even and an odd destination x.
         UBYTE minterm = r < 2 ? 0xE0 : 0x20;
 
-        for (SHORT i = 0; i + SRC_W <= w - 4; i += SRC_W + 6)
-            BltMaskBitMapRastPort(&s.bm, 0, 0, rp, i + 2 + (r & 1), y, SRC_W,
-                                  SRC_H, minterm, stencil);
+        for (SHORT i = 0, n = 0; i + SRC_W <= w - 4; i += SRC_W + 6, n++) {
+            SHORT x = i + 2 + (r & 1);
+
+            if (r < 2 && (n & 1))
+                friend_stencil(rp, &frp, &s.bm,
+                               FRIEND_SHIFT[k++ % countof(FRIEND_SHIFT)], x, y,
+                               minterm);
+            else
+                BltMaskBitMapRastPort(&s.bm, 0, 0, rp, x, y, SRC_W, SRC_H,
+                                      minterm, stencil);
+        }
     }
 
     WaitBlit();
+    rtg_free_friend(fb);
     FreeRaster(stencil, SRC_W, SRC_H);
     glyph_free_planar(&s);
 }
