@@ -219,29 +219,24 @@ depth fails. The Z3660 gets a separate 16-bit column because it differs.
 | BltBitMap-writemask | ✅ | ✅ | ✅ | - |
 | BltBitMap-stencil | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
-| BitMapScale-down | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) |
-| BitMapScale-up | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) | [❌](https://github.com/lainejones/PrismRTG/pull/43) |
+| BitMapScale-down | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) |
+| BitMapScale-up | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) |
 | BitMapScale-ratios | ✅\* | ✅\* | ✅\* | ✅\* |
 | ScrollRaster-directions | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
-| ScrollRaster-backfill | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
-| ScrollRaster-amounts | ❌ | ❌ | ❌ | ❌ |
+| ScrollRaster-backfill | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
+| ScrollRaster-amounts | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | PixelArray-pens8 | ✅ | ✅ | ✅ | - |
 | PixelArray-lut8 | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | PixelArray-rgb | ✅ | ✅ | ✅ | [❌](https://github.com/CopperlineHQ/Copperline/issues/1016) |
 | UnusedBits-write | ✅ | ✅ | ✅ | - |
 | UnusedBits-blit | ✅ | ✅ | ✅ | - |
 
-A linked ✅ was fixed by that PrismRTG pull request; 1.4.1 fails it. A linked
-❌ has a fix pending in that pull request. A `-` does not run at that depth.
+A linked ✅ was fixed by that PrismRTG change, which 1.4.1 lacks; a linked ❌
+leads to its bug report. A `-` does not run at that depth.
 
 \* Only the red flags and extra column that the truecolor goldens record from
 P96's own overshoot (see Coverage).
-
-- **BitMapScale-down**, **-up**: fractional ratios pick other source pixels;
-  at 2:5, columns 0, 2, 5, 7... instead of 0, 3, 5, 8....
-- **ScrollRaster-amounts**: a scroll at or past the extent fills the rectangle
-  with BgPen, where P96 leaves it untouched.
 
 The Z3660 16-bit column is red from Copperline 1.3, not PrismRTG
 ([#1016](https://github.com/CopperlineHQ/Copperline/issues/1016)): it takes a
