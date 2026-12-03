@@ -126,7 +126,7 @@ the suite and share your results in an issue.
 | BltBitMap-sizes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-planemask | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BltBitMap-stencil | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | ✅ | [❌](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BitMapScale-down | ✅ | ✅ | ✅ | - | ✅ |
 | BitMapScale-up | ✅ | ✅ | ✅ | - | ✅ |
@@ -140,6 +140,10 @@ the suite and share your results in an issue.
 | PixelArray-rgb | - | ✅ | ✅ | ✅ | ✅ |
 
 A ❌ links to the bug it found. A `-` is untested.
+
+- **BltBitMap-stencil** on uaegfx: the emulator's blitter, shared by Amiberry
+  and WinUAE, runs some backward blits a few bytes off per row at 8 and 16
+  bits, and P96's masked blits from a friend bitmap take that path.
 
 
 ### Copperline
