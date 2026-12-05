@@ -128,9 +128,9 @@ the suite and share your results in an issue.
 | BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-stencil | ✅ | [❌](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | ✅ | ✅ | - | ✅ |
+| BitMapScale-down | ✅ | ❌[^p96-scale] | ❌[^p96-scale] | - | ❌[^p96-scale] |
 | BitMapScale-up | ✅ | ✅ | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | ✅ | ✅ | - | ✅ |
+| BitMapScale-ratios | ✅ | ❌[^p96-scale] | ❌[^p96-scale] | - | ❌[^p96-scale] |
 | ScrollRaster-directions | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -175,9 +175,9 @@ A ❌ links to the bug it found. A `-` is untested.
 | BltBitMap-writemask | ✅ | - | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | - | ✅ |
+| BitMapScale-down | ✅ | - | ❌[^p96-scale] |
 | BitMapScale-up | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | - | ✅ |
+| BitMapScale-ratios | ✅ | - | ❌[^p96-scale] |
 | ScrollRaster-directions | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ |
@@ -185,6 +185,11 @@ A ❌ links to the bug it found. A `-` is untested.
 | PixelArray-pens8 | ✅ | ✅ | ✅ |
 | PixelArray-lut8 | ✅ | ✅ | ✅ |
 | PixelArray-rgb | - | ✅ | ✅ |
+
+[^p96-scale]: P96's truecolor scaler makes every downscale one column too
+    wide (see Coverage). It is P96's own code, not the driver's, so every
+    board fails at 15, 16 and 24 bits; run on uaegfx and P96's software
+    renderer.
 
 
 ### PrismRTG
@@ -195,52 +200,54 @@ graphics.library's rendering calls, so a red cell is PrismRTG's own
 rendering. Tested from current main on uaegfx and ZZ9000 (Amiberry) and on
 Z3660 (Copperline main after 1.3.0, with the 16-bit fix for
 [#1016](https://github.com/CopperlineHQ/Copperline/issues/1016)), each at 8, 16
-and 32 bits; red if any depth fails.
+and 32 bits; red if any depth fails. The softrast column is PrismRTG's CPU
+rendering into fast-RAM bitmaps, on the uaegfx Workbench.
 
-| scene | uaegfx | ZZ9000 | Z3660 |
-|---|---|---|---|
-| DrawLine-solid | ✅ | ✅ | ✅ |
-| DrawLine-pattern | ✅ | ✅ | ✅ |
-| DrawLine-jam2 | ✅ | ✅ | ✅ |
-| DrawLine-inversvid | ✅ | ✅ | ✅ |
-| DrawLine-complement | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) |
-| RectFill-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) |
-| RectFill-edges | ✅ | ✅ | ✅ |
-| RectFill-invert | ✅ | ✅ | ✅ |
-| ClipBlit-overlap | ✅ | ✅ | ✅ |
-| ClipBlit-disjoint | ✅ | ✅ | ✅ |
-| BltTemplate-offsets | ✅ | ✅ | ✅ |
-| BltTemplate-sizes | ✅ | ✅ | ✅ |
-| BltTemplate-drawmodes | ✅ | ✅ | ✅ |
-| BltTemplate-masks | ✅ | ✅ | ✅ |
-| BltPattern-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) |
-| BltPattern-mask | ✅ | ✅ | ✅ |
-| BltPattern-phase | ✅ | ✅ | ✅ |
-| BltBitMap-minterms | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) |
-| BltBitMap-friend | ✅ | ✅ | ✅ |
-| BltBitMap-offsets | ✅ | ✅ | ✅ |
-| BltBitMap-sizes | ✅ | ✅ | ✅ |
-| BltBitMap-planemask | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) |
-| BltBitMap-writemask | ✅ | ✅ | ✅ |
-| BltBitMap-stencil | ✅ | ✅ | ✅ |
-| BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) | [✅\*](https://github.com/lainejones/PrismRTG/pull/43) |
-| BitMapScale-up | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) |
-| BitMapScale-ratios | ✅\* | ✅\* | ✅\* |
-| ScrollRaster-directions | ✅ | ✅ | ✅ |
-| ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
-| ScrollRaster-backfill | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) |
-| ScrollRaster-amounts | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) |
-| PixelArray-pens8 | ✅ | ✅ | ✅ |
-| PixelArray-lut8 | ✅ | ✅ | ✅ |
-| PixelArray-rgb | ✅ | ✅ | ✅ |
-| UnusedBits-write | ✅ | ✅ | ✅ |
-| UnusedBits-blit | ✅ | ✅ | ✅ |
+| scene | uaegfx | ZZ9000 | Z3660 | softrast |
+|---|---|---|---|---|
+| DrawLine-solid | ✅ | ✅ | ✅ | ✅ |
+| DrawLine-pattern | ✅ | ✅ | ✅ | ✅ |
+| DrawLine-jam2 | ✅ | ✅ | ✅ | ✅ |
+| DrawLine-inversvid | ✅ | ✅ | ✅ | ✅ |
+| DrawLine-complement | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | [✅](https://github.com/lainejones/PrismRTG/pull/38) | ✅ |
+| RectFill-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | ✅ |
+| RectFill-edges | ✅ | ✅ | ✅ | ✅ |
+| RectFill-invert | ✅ | ✅ | ✅ | ✅ |
+| ClipBlit-overlap | ✅ | ✅ | ✅ | ✅ |
+| ClipBlit-disjoint | ✅ | ✅ | ✅ | ✅ |
+| BltTemplate-offsets | ✅ | ✅ | ✅ | ✅ |
+| BltTemplate-sizes | ✅ | ✅ | ✅ | ✅ |
+| BltTemplate-drawmodes | ✅ | ✅ | ✅ | ✅ |
+| BltTemplate-masks | ✅ | ✅ | ✅ | ✅ |
+| BltPattern-drawmodes | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | [✅](https://github.com/lainejones/PrismRTG/pull/39) | ✅ |
+| BltPattern-mask | ✅ | ✅ | ✅ | ✅ |
+| BltPattern-phase | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-minterms | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | [✅](https://github.com/lainejones/PrismRTG/pull/42) | ✅ |
+| BltBitMap-friend | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-offsets | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-sizes | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-planemask | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | [✅](https://github.com/lainejones/PrismRTG/pull/41) | ✅ |
+| BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | ✅ | ✅ | ✅ | ❌ |
+| BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ |
+| BitMapScale-down | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | ❌ |
+| BitMapScale-up | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | [✅](https://github.com/lainejones/PrismRTG/pull/43) | ❌ |
+| BitMapScale-ratios | ✅ | ✅ | ✅ | ❌ |
+| ScrollRaster-directions | ✅ | ✅ | ✅ | ✅ |
+| ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ✅ |
+| ScrollRaster-backfill | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | [✅](https://github.com/lainejones/PrismRTG/commit/6b101fc) | ✅ |
+| ScrollRaster-amounts | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | [✅](https://github.com/lainejones/PrismRTG/commit/f115209) | ✅ |
+| PixelArray-pens8 | ✅ | ✅ | ✅ | ✅ |
+| PixelArray-lut8 | ✅ | ✅ | ✅ | ✅ |
+| PixelArray-rgb | ✅ | ✅ | ✅ | ✅ |
+| UnusedBits-write | ✅ | ✅ | ✅ | - |
+| UnusedBits-blit | ✅ | ✅ | ✅ | - |
 
 A linked ✅ was fixed by that PrismRTG change, which 1.4.1 lacks.
 
-\* Only the red flags and extra column that the truecolor goldens record from
-P96's own overshoot (see Coverage).
+- **BltBitMap-stencil** and **BitMapScale** on softrast: the 32-bit run
+  renders into a 24-bit RGB bitmap, and PrismRTG draws neither masked blits
+  nor scaled bitmaps there. Both pass at 8 and 16 bits.
 
 
 ### AROS
@@ -277,9 +284,9 @@ if any depth fails.
 | BltBitMap-writemask | ✅ | ✅ | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | ✅\* | ✅\* |
+| BitMapScale-down | ✅ | ✅ | ✅ |
 | BitMapScale-up | ✅ | ✅ | ✅ |
-| BitMapScale-ratios | ✅ | ✅\* | ✅\* |
+| BitMapScale-ratios | ✅ | ✅ | ✅ |
 | ScrollRaster-directions | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ |
@@ -287,9 +294,6 @@ if any depth fails.
 | PixelArray-pens8 | ✅ | ✅ | ✅ |
 | PixelArray-lut8 | ✅ | ✅ | ✅ |
 | PixelArray-rgb | - | ✅ | ✅ |
-
-\* Only the red flags and extra column that the truecolor goldens record from
-P96's own overshoot (see Coverage): AROS is right there.
 
 Not in the table: the ZZ9000 16-bit runs fail most scenes (under
 investigation; Z3660 16-bit is clean, so it is the ZZ9000 path), and neither
@@ -354,8 +358,9 @@ source goes through the first on a CLUT screen, the second on truecolor.
 checks the autodoc rule that the size `BitMapScale()` reports equals
 `ScalerDiv()`, painting a red square where they disagree. P96's truecolor
 scaler makes every downscale one column wider, sampling one past the source
-row, so the 15, 16 and 24-bit goldens carry red flags until P96 is fixed. The
-8-bit goldens carry none.
+row, so the 15, 16 and 24-bit `BitMapScale-down` and `-ratios` goldens are not
+P96's: they are the 8-bit ones, which P96 gets right, in the truecolor format.
+They match PrismRTG's software renderer at 16 bits.
 
 Runs compare pens at depth 8 and R8G8B8 readback at 15, 16, 24 and 32; 32-bit
 runs share the 24-bit goldens. A 15/16-bit run renders its reference in the
