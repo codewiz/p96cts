@@ -132,14 +132,6 @@ static struct BitMap *p96_alloc_reference(struct Screen *scr, int height,
                depth);
         return NULL;
     }
-    // Checked rather than assumed from the width, since landing on the board
-    // is the one failure that would still produce plausible-looking output.
-    if (p96GetBitMapAttr(bm, P96BMA_ISONBOARD)) {
-        rpt_errorf("reference bitmap landed on the board; it would not be "
-                      "an independent reference");
-        p96FreeBitMap(bm);
-        return NULL;
-    }
     return bm;
 }
 
@@ -173,8 +165,28 @@ static struct BitMap *gfx_alloc_reference(struct Screen *scr, int height,
 struct BitMap *rtg_alloc_reference(struct Screen *scr, int height, int depth) {
     if (depth > 24)
         depth = 24;
-    return P96Base ? p96_alloc_reference(scr, height, depth)
-                   : gfx_alloc_reference(scr, height, depth);
+    if (!P96Base)
+        return gfx_alloc_reference(scr, height, depth);
+
+    struct BitMap *bm = p96_alloc_reference(scr, height, depth);
+
+    // On the board, the driver would draw the reference and its output would
+    // still look plausible. PrismRTG puts friend bitmaps of any width on the
+    // board, but keeps CyberGraphX-format bitmaps in fast memory: retry with
+    // one of those.
+    if (bm && p96GetBitMapAttr(bm, P96BMA_ISONBOARD)) {
+        p96FreeBitMap(bm);
+        bm = CyberGfxBase ? gfx_alloc_reference(scr, height, depth) : NULL;
+        if (bm && (!p96GetBitMapAttr(bm, P96BMA_ISP96) ||
+                   p96GetBitMapAttr(bm, P96BMA_ISONBOARD))) {
+            FreeBitMap(bm);
+            bm = NULL;
+        }
+        if (!bm)
+            rpt_errorf("reference bitmap landed on the board; it would not "
+                       "be an independent reference");
+    }
+    return bm;
 }
 
 // Both take NULL as a no-op, which a driver run always passes, having
