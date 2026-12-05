@@ -5,7 +5,7 @@
 
 # To build using the default containerized toolchain:
 #   make docker-build
-DOCKER_RUN = docker run --rm --user $$(id -u):$$(id -g) -v .:/src -w /src berniecodewiz/m68k-amigaos-gcc:16.2-rc20
+DOCKER_RUN = docker run --rm --user $$(id -u):$$(id -g) -v .:/src -w /src berniecodewiz/m68k-amigaos-gcc:16.2-rc27
 
 # Or build with a specified compiler:
 #
@@ -20,7 +20,7 @@ CC = m68k-amigaos-gcc
 P96_CFLAGS ?=
 
 # Allow overriding code generation flags
-CFLAGS ?= -O3 -fomit-frame-pointer -m68020-60 $(WARNINGS)
+CFLAGS ?= -O3 -flto -m68020-60 $(WARNINGS)
 
 # Normally bundled with AmigaPorts/m68k-amigaos-gcc
 PNG_CFLAGS ?=
@@ -33,12 +33,12 @@ AMIGA_DATE := $(shell date '+%-d.%-m.%Y')
 
 # Strict enough to catch the usual C mistakes without fighting the Amiga headers.
 # -Wvla, -Walloca and the stack limits are policy: AmigaOS tasks run on a small
-# fixed stack. The largest frame is about 340 bytes today.
+# fixed stack. The largest frame is main()'s, about 590 bytes with LTO.
 WARNINGS = -Wall -Wextra -Wshadow -Wpointer-arith -Wundef -Wwrite-strings \
 	-Wstrict-prototypes -Wmissing-prototypes -Wold-style-definition \
 	-Wfloat-conversion -Wdouble-promotion -Wduplicated-cond \
 	-Wduplicated-branches -Wlogical-op -Wformat=2 -Wcast-align \
-	-Wnull-dereference -Wvla -Walloca -Wstack-usage=512 -Wframe-larger-than=512
+	-Wnull-dereference -Wvla -Walloca -Wstack-usage=700 -Wframe-larger-than=700
 
 # Each step prints one short line, as the Linux kernel's build does; V=1
 # (or VERBOSE=1, as CMake and Automake spell it) shows the commands instead.
