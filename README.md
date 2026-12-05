@@ -126,11 +126,11 @@ the suite and share your results in an issue.
 | BltBitMap-sizes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-planemask | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BltBitMap-stencil | ✅ | [❌](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | [❌](https://github.com/codewiz/p96cts/issues/6) | [❌](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | ❌[^p96-scale] | ❌[^p96-scale] | - | ❌[^p96-scale] |
+| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | BitMapScale-up | ✅ | ✅ | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | ❌[^p96-scale] | ❌[^p96-scale] | - | ❌[^p96-scale] |
+| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -175,9 +175,9 @@ A ❌ links to the bug it found. A `-` is untested.
 | BltBitMap-writemask | ✅ | - | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | - | ❌[^p96-scale] |
+| BitMapScale-down | ✅ | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | BitMapScale-up | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | - | ❌[^p96-scale] |
+| BitMapScale-ratios | ✅ | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ |
@@ -185,11 +185,6 @@ A ❌ links to the bug it found. A `-` is untested.
 | PixelArray-pens8 | ✅ | ✅ | ✅ |
 | PixelArray-lut8 | ✅ | ✅ | ✅ |
 | PixelArray-rgb | - | ✅ | ✅ |
-
-[^p96-scale]: P96's truecolor scaler makes every downscale one column too
-    wide (see Coverage). It is P96's own code, not the driver's, so every
-    board fails at 15, 16 and 24 bits; run on uaegfx and P96's software
-    renderer.
 
 
 ### PrismRTG
@@ -375,7 +370,8 @@ calls none of them, so scenes for these would only exercise AmigaOS.
 
 ## TODO
 
-- `EraseRect()`: its no-layer path fills through `RectFill()`; no font state to set up.
+- `EraseRect()`: reached only through `ScrollRasterBF()`, bare and with a
+  backfill hook; a scene of its own would cover arbitrary rectangles.
 - `Text()`: renders through `BlitTemplate`; wants a write-mask sweep.
 - `ClearEOL()`, `ClearScreen()`: clear to pen 0, or BPen in JAM2. A golden pins one font's metrics.
 - `SetRast()`, `Flood()`, `AreaEnd()`, `DrawCircle()`, `DrawEllipse()`: uncovered.
