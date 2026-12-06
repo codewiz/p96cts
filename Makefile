@@ -208,5 +208,11 @@ docker-clean:
 docker-release:
 	$(DOCKER_RUN) make release TAG=$(TAG)
 
+# Upload TAG's release to Aminet, the archive attached to its GitHub release;
+# see tools/release-aminet.sh. A dry run unless CONFIRM=yes:
+#   make release-aminet TAG=v1.2 [CONFIRM=yes]
+release-aminet:
+	@tools/release-aminet.sh "$(TAG)" $(if $(filter yes,$(CONFIRM)),--confirm)
+
 .PHONY: all clean check-c++ optimize-goldens release docker-build docker-clean \
-	docker-release
+	docker-release release-aminet
