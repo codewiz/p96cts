@@ -52,6 +52,6 @@ if [ "$confirm" != --confirm ]; then
 fi
 
 # The .lha first: Aminet pairs it with the readme of the same name.
-curl -sS --connect-timeout 30 -T "$dir/p96cts.lha" "$aminet"
-curl -sS --connect-timeout 30 -T "$dir/p96cts.readme" "$aminet"
+curl --connect-timeout 30 -T "$dir/p96cts.lha" "$aminet"
+curl --connect-timeout 30 -T "$dir/p96cts.readme" "$aminet"
 echo "uploaded $tag to $aminet: it appears as dev/misc/p96cts after moderation"
