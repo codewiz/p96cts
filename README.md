@@ -2,8 +2,10 @@
 
 ![P96CTS](logo/p96cts-logo-medium.png)
 
-Tests the rendering of [P96](https://wiki.icomp.de/wiki/P96) RTG card drivers
-and of graphics.library's accelerated drawing.
+Tests the rendering of Amiga RTG drivers and of graphics.library's accelerated
+drawing, on [P96](https://wiki.icomp.de/wiki/P96),
+[PrismRTG](https://github.com/lainejones/PrismRTG) and
+[AROS](https://github.com/aros-development-team/AROS).
 
 Each testcase renders a scene and compares it pixel by pixel with a golden
 image from P96's software rasterizer. Runs are non-interactive and the exit
