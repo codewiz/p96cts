@@ -143,16 +143,13 @@ check-c++:
 	$(CXX) -x c++ -std=c++23 -fsyntax-only \
 		$(filter-out $(WARNINGS) -std=%,$(ALL_CFLAGS)) $(CXX_WARNINGS) $(SRCS)
 
-# Recompress the references in place, losslessly: zopflipng finds about 30%
-# that libpng cannot reach at any compression level. The next suite run
-# compares every golden again, so a bad result cannot hide. Run it when a
-# scene's references are regenerated anyway.
+# Recompress the references in place, losslessly: oxipng finds about 30% that
+# libpng cannot reach at any compression level. --nx keeps the color type, bit
+# depth and palette order, so the pens survive. The next suite run compares
+# every golden again, so a bad result cannot hide. Run it when a scene's
+# references are regenerated anyway.
 optimize-goldens:
-	@command -v zopflipng >/dev/null 2>&1 || \
-		{ echo "optimize-goldens needs zopflipng" >&2; exit 2; }
-	for f in golden/*/*.png $(LOGO); do \
-		zopflipng -y --iterations=15 "$$f" "$$f" || exit 1; \
-	done
+	oxipng -o max --nx golden/*/*.png $(LOGO)
 
 # Aminet names archives without a version: "p96cts.lha" with its
 # "p96cts.readme" beside it, so a new release overwrites the old entry instead
