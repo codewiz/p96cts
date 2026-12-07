@@ -24,17 +24,29 @@ static const short DIRS[24][2] = {
     {512, -887},  {724, -724},  {887, -512},  {989, -265},
 };
 
-// A star of 24 rays centered in the scene. The radius keeps every ray inside
+// Slopes of exactly 2:1 in every octant. Every other step falls halfway
+// between two pixels, and a blitter set up with a different initial error term
+// than graphics.library's rounds it to the other one.
+static const short TIES[8][2] = {
+    {2, 1}, {1, 2}, {-1, 2}, {-2, 1}, {-2, -1}, {-1, -2}, {1, -2}, {2, -1},
+};
+
+// A star of 32 rays centered in the scene. The radius keeps every ray inside
 // the bitmap: a RastPort without a Layer is not clipped by graphics.library,
 // so a ray leaving the bitmap would corrupt memory rather than be clipped.
 static void star(struct RastPort *rp, SHORT w, SHORT h, UWORD pattern) {
     int cx = w / 2, cy = h / 2;
     int r = ((w < h ? w : h) / 2) - 8;
+    int s = r * 458 / 1024; // r / sqrt(5): the rays below are as long as the others
 
     SetDrPt(rp, pattern);
     for (int k = 0; k < 24; k++) {
         Move(rp, cx, cy);
         Draw(rp, cx + DIRS[k][0] * r / 1024, cy + DIRS[k][1] * r / 1024);
+    }
+    for (int k = 0; k < 8; k++) {
+        Move(rp, cx, cy);
+        Draw(rp, cx + TIES[k][0] * s, cy + TIES[k][1] * s);
     }
 }
 
@@ -90,6 +102,20 @@ static void pentagram(struct RastPort *rp, SHORT w, SHORT h) {
     PolyDraw(rp, 5, &pts[1][0]);
 }
 
+// A diamond whose corners are dx and dy away from the center of the scene.
+static void diamond(struct RastPort *rp, SHORT w, SHORT h, int dx, int dy) {
+    WORD cx = w / 2, cy = h / 2;
+    WORD pts[4][2] = {
+        {(WORD)(cx + dx), cy},
+        {cx, (WORD)(cy + dy)},
+        {(WORD)(cx - dx), cy},
+        {cx, (WORD)(cy - dy)},
+    };
+
+    Move(rp, cx, cy - dy);
+    PolyDraw(rp, 4, &pts[0][0]);
+}
+
 // Backgrounds for the COMPLEMENT scene. Deliberately not 0 and 1: inverting
 // pen 0 gives 255, which a driver that just writes all-ones would get right by
 // accident, and neither pen exercises more than one bit. These two spread
@@ -103,6 +129,8 @@ static void pentagram(struct RastPort *rp, SHORT w, SHORT h) {
 #define COMPLEMENT_BG_RIGHT 0xA6
 
 static void t_complement(struct RastPort *rp, SHORT w, SHORT h) {
+    int s = ((w < h ? w : h) / 2 - 8) / 2;
+
     // Two background tones, so the same COMPLEMENT produces two different
     // results in one scene and a driver that ignores the destination cannot
     // pass by writing a constant.
@@ -113,6 +141,9 @@ static void t_complement(struct RastPort *rp, SHORT w, SHORT h) {
 
     SetABPenDrMd(rp, 1, 0, COMPLEMENT);
     pentagram(rp, w, h);
+    // 2:1 slopes, as in TIES.
+    diamond(rp, w, h, 2 * s, s);
+    diamond(rp, w, h, s, 2 * s);
 }
 
 static const struct P96Test TESTS[] = {

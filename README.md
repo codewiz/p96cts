@@ -53,7 +53,8 @@ To regenerate the golden images for a scene size and depth:
 
 `MONITOR` and `MODE` are positional. Without `MODE`, `p96cts <monitor>` runs
 every depth the monitor offers, each at the smallest mode that contains the
-scene.
+scene, and at least 640x480 on an RTG board: some blitters don't handle
+narrower screens.
 
 | Argument | Meaning |
 |---|---|
@@ -105,11 +106,11 @@ the suite and share your results in an issue.
 
 | scene | PAL | uaegfx | CyberVision | ZZ9000 | PicassoII |
 |---|---|---|---|---|---|
-| DrawLine-solid | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DrawLine-pattern | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DrawLine-jam2 | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DrawLine-inversvid | ✅ | ✅ | ✅ | ✅ | ✅ |
-| DrawLine-complement | ✅ | ✅ | ✅ | ✅ | ✅ |
+| DrawLine-solid | ✅ | ✅ | [❌](https://github.com/codewiz/p96cts/issues/7) | ✅ | ✅ |
+| DrawLine-pattern | ✅ | ✅ | [❌](https://github.com/codewiz/p96cts/issues/7) | ✅ | ✅ |
+| DrawLine-jam2 | ✅ | ✅ | [❌](https://github.com/codewiz/p96cts/issues/7) | ✅ | ✅ |
+| DrawLine-inversvid | ✅ | ✅ | [❌](https://github.com/codewiz/p96cts/issues/7) | ✅ | ✅ |
+| DrawLine-complement | ✅ | ✅ | [❌](https://github.com/codewiz/p96cts/issues/7) | ✅ | ✅ |
 | RectFill-drawmodes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | RectFill-edges | ✅ | ✅ | ✅ | ✅ | ✅ |
 | RectFill-invert | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -128,11 +129,11 @@ the suite and share your results in an issue.
 | BltBitMap-sizes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-planemask | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BltBitMap-stencil | [❌](https://github.com/codewiz/p96cts/issues/6) | [❌](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | [❌](https://github.com/codewiz/p96cts/issues/6) | [✅](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
-| BitMapScale-up | ✅ | ✅ | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-up | ✅ | ✅ | ✅ | ✅ | ✅ |
+| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -143,9 +144,10 @@ the suite and share your results in an issue.
 
 A ❌ links to the bug it found. A `-` is untested.
 
-- **BltBitMap-stencil** on uaegfx: the emulator's blitter, shared by Amiberry
-  and WinUAE, runs some backward blits a few bytes off per row at 8 and 16
-  bits, and P96's masked blits from a friend bitmap take that path.
+- **BltBitMap-stencil** on uaegfx needs an Amiberry with the linked fix. Without
+  it, the emulator's blitter, shared with WinUAE, runs some backward blits a few
+  bytes off per row at 8 and 16 bits, and P96's masked blits from a friend
+  bitmap take that path.
 
 
 ### Copperline
@@ -170,16 +172,16 @@ A ❌ links to the bug it found. A `-` is untested.
 | BltPattern-mask | ✅ | ✅ | ✅ |
 | BltPattern-phase | ✅ | ✅ | ✅ |
 | BltBitMap-minterms | ✅ | ✅ | ✅ |
-| BltBitMap-friend | ✅ | - | ✅ |
+| BltBitMap-friend | ✅ | ✅ | ✅ |
 | BltBitMap-offsets | ✅ | ✅ | ✅ |
 | BltBitMap-sizes | ✅ | ✅ | ✅ |
 | BltBitMap-planemask | ✅ | ✅ | ✅ |
-| BltBitMap-writemask | ✅ | - | ✅ |
+| BltBitMap-writemask | ✅ | ✅ | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
-| BitMapScale-up | ✅ | - | ✅ |
-| BitMapScale-ratios | ✅ | - | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-up | ✅ | ✅ | ✅ |
+| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ |
