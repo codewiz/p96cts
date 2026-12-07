@@ -90,6 +90,13 @@ void rtg_close(void) {
     P96Base = NULL;
 }
 
+// Whether a display id belongs to an RTG board.
+bool rtg_is_mode(ULONG id) {
+    if (P96Base)
+        return p96GetModeIDAttr(id, P96IDA_ISP96) != 0;
+    return IsCyberModeID(id) != 0;
+}
+
 // --- the reference bitmap ---------------------------------------------------
 
 // Wider than any P96 board will accept a bitmap, which is how the reference

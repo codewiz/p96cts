@@ -206,7 +206,8 @@ static void usage(void) {
         "  MONITOR        board to render on, e.g. Z3660 or PAL; softrast for\n"
         "                 P96's own software rasterizer, which is the reference\n"
         "  MODE           screen mode as WxHxD; without one, every supported\n"
-        "                 depth runs at the smallest mode containing the scene\n"
+        "                 depth runs at the smallest mode containing the scene,\n"
+        "                 at least 640x480 on an RTG board\n"
         "  TEST/K         one testcase as <group>-<test>; all of them by default\n"
         "  CAPTURE/S      write the reference instead of comparing against it\n"
         "  LAYER/S        draw through a Layer covering the whole bitmap\n"
@@ -608,9 +609,15 @@ int main(void) {
 
     if (o.all_depths) {
         // Every depth the run supports, each at the smallest mode that
-        // contains the scene. A depth the monitor does not offer is noted and
-        // skipped: boards legitimately lack pixel formats.
+        // contains the scene, but at least 640x480 on an RTG board: the
+        // blitter may not handle narrower screens. The Trio64's doesn't, and a
+        // driver then draws with the CPU, leaving the blitter untested.
+        //
+        // A depth the monitor does not offer is noted and skipped: boards
+        // legitimately lack pixel formats.
         static const int DEPTHS[] = {8, 15, 16, 24, 32};
+        const int rtg_w = o.w > 640 ? o.w : 640;
+        const int rtg_h = o.h > 480 ? o.h : 480;
 
         for (int i = 0; i < (int)countof(DEPTHS); i++) {
             const int depth = DEPTHS[i];
@@ -623,6 +630,12 @@ int main(void) {
                 if (id == INVALID_MODE) {
                     rptf("no %d-bit %s mode, skipped", depth, o.monitor);
                     continue;
+                }
+                if (rtg_is_mode(id)) {
+                    const ULONG big = pick_mode(rtg_w, rtg_h, depth, o.monitor,
+                                                &mw, &mh);
+                    if (big != INVALID_MODE)
+                        id = big;
                 }
                 o.screen_w = (SHORT)mw;
                 o.screen_h = (SHORT)mh;

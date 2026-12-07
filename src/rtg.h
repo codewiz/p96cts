@@ -17,6 +17,8 @@ bool rtg_open(void);
 void rtg_versions(void);
 void rtg_close(void);
 
+bool rtg_is_mode(ULONG id);
+
 struct BitMap *rtg_alloc_reference(struct Screen *scr, int height, int depth);
 void rtg_free_bitmap(struct BitMap *bm);
 
