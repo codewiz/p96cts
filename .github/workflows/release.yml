@@ -6,28 +6,26 @@ on:
       - 'v*'
 
 jobs:
+  build:
+    uses: ./.github/workflows/binaries.yml
+
   release:
+    needs: build
     runs-on: ubuntu-26.04
     permissions:
       contents: write
 
     steps:
+      # The tags and history for the release notes
       - name: Checkout code
         uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      # Built here rather than downloaded from the CI run: pushing a tag
-      # starts its own CI run, so fetching that run's artifact races it.
-      - name: Build binary inside Amiga GCC container
-        run: make docker-build
-
-      # Packed in the toolchain container, which carries a working LHa;
-      # Ubuntu's "lha" is now lhasa, which only extracts.
-      - name: Create release archive
-        env:
-          TAG: ${{ github.ref_name }}
-        run: make docker-release TAG="$TAG"
+      - name: Download the archive
+        uses: actions/download-artifact@v8
+        with:
+          name: p96cts
 
       - name: Create release
         env:

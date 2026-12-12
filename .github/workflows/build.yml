@@ -1,9 +1,10 @@
 name: Build
 
+# The release on every push to main and to a pull request, so a tag push is
+# never the first build of it; release.yml publishes the same archive for a
+# tag.
 on:
   push:
-    # Pushes to main, and pull requests below. No tag pushes: release.yml
-    # builds those, so a CI run on the same tag would duplicate that build.
     branches:
       - main
   pull_request:
@@ -11,29 +12,4 @@ on:
 
 jobs:
   build:
-    name: Build p96cts
-    runs-on: ubuntu-26.04
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v7
-
-      - name: Build binary inside Amiga GCC container
-        run: make docker-build
-
-      # The same script the release uses, so every push exercises the
-      # packaging rather than a tag push being the first to try it. Packing
-      # happens in the toolchain container, which carries a working LHa;
-      # Ubuntu's "lha" is now lhasa, which only extracts.
-      - name: Create archive
-        run: make docker-release TAG="${GITHUB_SHA::7}"
-
-      # The archive rather than the bare binary: it carries the golden set
-      # built from the same commit, which is what makes a CI build directly
-      # deployable to an emulator. GitHub zips artifacts, so this arrives as
-      # a zip around the LHA -- worth the extra unwrap for a matched pair.
-      - name: Upload p96cts archive
-        uses: actions/upload-artifact@v7
-        with:
-          name: p96cts
-          path: p96cts-*.lha
+    uses: ./.github/workflows/binaries.yml
