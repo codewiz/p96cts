@@ -17,18 +17,22 @@ jobs:
           fetch-depth: 0
 
       # Its version names the cached toolchain, so a new release replaces it.
+      # The tarball unpacks to the directory of its gcc version, without the
+      # release candidate: v16.2-rc28 to m68k-amigaos-gcc-16.2.
       - name: Find the latest toolchain
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           tag=$(gh release view -R AmigaPorts/m68k-amigaos-gcc --json tagName -q .tagName)
           echo "TOOLCHAIN=${tag#v}" >> "$GITHUB_ENV"
+          version=${tag#v}
+          echo "TOOLCHAIN_DIR=m68k-amigaos-gcc-${version%%-*}" >> "$GITHUB_ENV"
 
       - name: Cache the toolchain
         id: cache
         uses: actions/cache@v6
         with:
-          path: ~/m68k-amigaos-gcc-16.2
+          path: ~/${{ env.TOOLCHAIN_DIR }}
           key: m68k-amigaos-gcc-${{ env.TOOLCHAIN }}-x86_64-linux
 
       # The release tarball unpacks to the prefix it was built for, under
@@ -46,8 +50,8 @@ jobs:
       # The compiler's version line also goes on the run's summary page.
       - name: Add the toolchain to the PATH
         run: |
-          echo "$HOME/m68k-amigaos-gcc-16.2/bin" >> "$GITHUB_PATH"
-          "$HOME/m68k-amigaos-gcc-16.2/bin/m68k-amigaos-gcc" --version | head -1 |
+          echo "$HOME/$TOOLCHAIN_DIR/bin" >> "$GITHUB_PATH"
+          "$HOME/$TOOLCHAIN_DIR/bin/m68k-amigaos-gcc" --version | head -1 |
             tee -a "$GITHUB_STEP_SUMMARY"
 
       # The toolchain also brings the lha that packs the Aminet archive. A
