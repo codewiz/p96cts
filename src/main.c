@@ -133,7 +133,8 @@ struct RunOpts {
     bool capture;
     bool layer; // draw through a Layer rather than a bare RastPort
     bool clip;  // lay two obscuring layers over the scene; implies layer
-    bool all_depths; // no MODE given: run every depth the monitor offers
+    bool all_depths; // MODE gave no depth: run every depth the monitor offers
+    bool fixed_size; // ... and MODE gave the size to run them at
 
     bool list_modes;
     bool list_tests;
@@ -205,9 +206,10 @@ static void usage(void) {
         "\n"
         "  MONITOR        board to render on, e.g. Z3660 or PAL; softrast for\n"
         "                 P96's own software rasterizer, which is the reference\n"
-        "  MODE           screen mode as WxHxD; without one, every supported\n"
-        "                 depth runs at the smallest mode containing the scene,\n"
-        "                 at least 640x480 on an RTG board\n"
+        "  MODE           screen mode as WxHxD; as WxH, every supported depth\n"
+        "                 runs at that size; without one, every supported depth\n"
+        "                 runs at the smallest mode containing the scene, at\n"
+        "                 least 640x480 on an RTG board\n"
         "  TEST/K         one testcase as <group>-<test>; all of them by default\n"
         "  CAPTURE/S      write the reference instead of comparing against it\n"
         "  LAYER/S        draw through a Layer covering the whole bitmap\n"
@@ -234,12 +236,18 @@ static bool parse_scene(const char *s, SHORT *w, SHORT *h) {
     return true;
 }
 
+// WxHxD, or WxH with *depth 0
 static bool parse_mode(const char *s, SHORT *w, SHORT *h, int *depth) {
-    int n, parsed_w, parsed_h, parsed_depth;
+    int n = 0, parsed_w, parsed_h, parsed_depth = 0;
 
-    if (sscanf(s, "%dx%dx%d%n", &parsed_w, &parsed_h, &parsed_depth, &n) != 3 ||
-        s[n] || parsed_w <= 0 || parsed_h <= 0 || parsed_depth < 1 ||
-        parsed_depth > 32 ||
+    if (sscanf(s, "%dx%dx%d%n", &parsed_w, &parsed_h, &parsed_depth, &n) == 3) {
+        if (parsed_depth < 1 || parsed_depth > 32)
+            return false;
+    } else if (sscanf(s, "%dx%d%n", &parsed_w, &parsed_h, &n) == 2)
+        parsed_depth = 0;
+    else
+        return false;
+    if (s[n] || parsed_w <= 0 || parsed_h <= 0 ||
         parsed_w > SHRT_MAX || parsed_h > SHRT_MAX)
         return false;
     *w = (SHORT)parsed_w;
@@ -313,14 +321,13 @@ static int parse_args(struct RunOpts *o) {
     // MONITOR is not /A, though a run has to have one: /A is checked by
     // ReadArgs before anything else, which would make even -h and LISTMODES
     // demand it. So it is required here instead, where those have already
-    // been dealt with. MODE is genuinely optional: without one, the run
-    // covers every depth the monitor offers.
+    // been dealt with. MODE is genuinely optional: without one, or without
+    // its depth, the run covers every depth the monitor offers.
     if (!o->list_modes && !o->list_tests && !args[0]) {
         printf("MONITOR is required, as in \"p96cts softrast\"\n");
         usage();
         return RETURN_ERROR;
     }
-    o->all_depths = !args[1];
 
     if (args[8] && !parse_scene((const char *)args[8], &o->w, &o->h)) {
         printf("SCENE must be WxH\n");
@@ -332,12 +339,17 @@ static int parse_args(struct RunOpts *o) {
     // the smallest Z3660 mode is 640x400, so a 320x200 scene is drawn into the
     // corner of a larger screen and only that corner is compared. Goldens stay
     // small and portable across boards with different mode lists.
+    int mode_depth = 0;
     if (args[1] && !parse_mode((const char *)args[1], &o->screen_w,
-                               &o->screen_h, &o->depth)) {
-        printf("MODE must be WxHxD with dimensions up to 32767 "
+                               &o->screen_h, &mode_depth)) {
+        printf("MODE must be WxHxD or WxH with dimensions up to 32767 "
                "and depth 1 through 32\n");
         return RETURN_ERROR;
     }
+    if (mode_depth)
+        o->depth = mode_depth;
+    o->all_depths = !mode_depth;
+    o->fixed_size = args[1] != 0;
     if (!o->screen_w)
         o->screen_w = o->w;
     if (!o->screen_h)
@@ -608,10 +620,11 @@ int main(void) {
     }
 
     if (o.all_depths) {
-        // Every depth the run supports, each at the smallest mode that
-        // contains the scene, but at least 640x480 on an RTG board: the
-        // blitter may not handle narrower screens. The Trio64's doesn't, and a
-        // driver then draws with the CPU, leaving the blitter untested.
+        // Every depth the run supports, at the size MODE gave, or else each
+        // at the smallest mode that contains the scene, but at least 640x480
+        // on an RTG board: the blitter may not handle narrower screens. The
+        // Trio64's doesn't, and a driver then draws with the CPU, leaving the
+        // blitter untested.
         //
         // A depth the monitor does not offer is noted and skipped: boards
         // legitimately lack pixel formats.
@@ -623,7 +636,14 @@ int main(void) {
             const int depth = DEPTHS[i];
             ULONG id;
 
-            if (o.monitor) {
+            if (o.monitor && o.fixed_size) {
+                id = find_mode(o.screen_w, o.screen_h, depth, o.monitor);
+                if (id == INVALID_MODE) {
+                    rptf("no %d-bit %s mode at %dx%d, skipped", depth,
+                         o.monitor, o.screen_w, o.screen_h);
+                    continue;
+                }
+            } else if (o.monitor) {
                 int mw = 0, mh = 0;
 
                 id = pick_mode(o.w, o.h, depth, o.monitor, &mw, &mh);
@@ -640,8 +660,6 @@ int main(void) {
                 o.screen_w = (SHORT)mw;
                 o.screen_h = (SHORT)mh;
             } else {
-                o.screen_w = o.w;
-                o.screen_h = o.h;
                 id = find_mode(0, 0, depth, NULL);
                 if (id == INVALID_MODE) {
                     rptf("no %d-bit mode in the display database, skipped",

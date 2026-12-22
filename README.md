@@ -54,12 +54,13 @@ To regenerate the golden images for a scene size and depth:
 `MONITOR` and `MODE` are positional. Without `MODE`, `p96cts <monitor>` runs
 every depth the monitor offers, each at the smallest mode that contains the
 scene, and at least 640x480 on an RTG board: some blitters don't handle
-narrower screens.
+narrower screens. With `MODE` as `WxH`, as in `p96cts CyberVision 800x600`,
+it runs every depth the monitor offers at that size.
 
 | Argument | Meaning |
 |---|---|
 | `MONITOR` | Board to render on; `softrast` for the software rasterizer |
-| `MODE` | Screen mode as `WxHxD` (default: every supported depth) |
+| `MODE` | Screen mode as `WxHxD`, or `WxH` for every supported depth (default: every supported depth) |
 | `TEST/K` | One testcase as `<group>-<test>`; all of them by default |
 | `CAPTURE/S` | Write the reference instead of comparing against it |
 | `LAYER/S` | Draw through a Layer covering the whole bitmap (see below) |
