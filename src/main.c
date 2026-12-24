@@ -23,6 +23,7 @@
 #include "p96cts.h"
 #include "backdrop.h"
 #include "countof.h"
+#include "datatype.h"
 #include "gfx.h"
 #include "layer.h"
 #include "modes.h"
@@ -133,6 +134,7 @@ struct RunOpts {
     bool capture;
     bool layer; // draw through a Layer rather than a bare RastPort
     bool clip;  // lay two obscuring layers over the scene; implies layer
+    bool datatypes; // load the goldens through datatypes.library
     SHORT layer_x, layer_y; // the layer's top left corner, and so the scene's
     bool all_depths; // MODE gave no depth: run every depth the monitor offers
     bool fixed_size; // ... and MODE gave the size to run them at
@@ -224,6 +226,7 @@ static void usage(void) {
         "  REPORTFILE/K   also write the report to this file\n"
         "  LISTMODES/S    dump the display database and exit\n"
         "  LISTTESTS/S    list the testcase names TEST accepts and exit\n"
+        "  DATATYPES/S    load the goldens through datatypes.library, not libpng\n"
         "  HELP/S         this text; -h and --help work too\n");
 }
 
@@ -290,8 +293,9 @@ static int parse_args(struct RunOpts *o) {
         /* [10] = */ "REPORTFILE/K,"
         /* [11] = */ "LISTMODES/S,"
         /* [12] = */ "LISTTESTS/S,"
-        /* [13] = */ "HELP=--help=-h/S";
-    LONG args[14];
+        /* [13] = */ "DATATYPES/S,"
+        /* [14] = */ "HELP=--help=-h/S";
+    LONG args[15];
 
     memset(o, 0, sizeof *o);
     memset(args, 0, sizeof args);
@@ -303,7 +307,7 @@ static int parse_args(struct RunOpts *o) {
         return RETURN_FAIL;
     }
 
-    if (args[13]) {
+    if (args[14]) {
         printf("%s\n", VERSION_LINE);
         usage();
         return RETURN_WARN;
@@ -332,6 +336,7 @@ static int parse_args(struct RunOpts *o) {
     o->report_file = args[10] ? (const char *)args[10] : NULL;
     o->list_modes = args[11] != 0;
     o->list_tests = args[12] != 0;
+    o->datatypes = args[13] != 0;
 
     // The reference run is the absence of a board, which as a positional
     // argument needs a name of its own. Internally it stays NULL, which is
@@ -426,6 +431,7 @@ static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
         .bpp = o->bpp,
         .capture = o->capture,
         .clip = o->clip,
+        .datatypes = o->datatypes,
         .dir = o->dir,
         .golden_dir = o->golden_dir,
     };
@@ -758,6 +764,7 @@ int main(void) {
     }
 
 out:
+    dt_cleanup();
     timer_close();
     rtg_close();
     if (GfxBase)

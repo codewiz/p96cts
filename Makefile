@@ -55,6 +55,7 @@ ALL_CFLAGS = $(CFLAGS) -std=c23 -g -mcrt=nix20 -Isrc $(P96_CFLAGS) $(PNG_CFLAGS)
 
 SRCS = \
 	src/backdrop.c \
+	src/datatype.c \
 	src/gfx.c \
 	src/glyph.c \
 	src/layer.c \

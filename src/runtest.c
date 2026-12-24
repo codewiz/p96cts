@@ -18,6 +18,7 @@
 #include "p96cts.h"
 #include "gfx.h"
 #include "layer.h"
+#include "datatype.h"
 #include "pngio.h"
 #include "report.h"
 #include "runtest.h"
@@ -127,9 +128,23 @@ static ULONG count_diffs(const UBYTE *idx, const UBYTE *gold,
     return bad;
 }
 
+// png_read(), or dt_read_pic() with DATATYPES, adding the time it took to
+// times->load_us. Returns what they return: a buffer of *w by *h pixels, rows
+// packed, which the caller frees with FreeVec(), or NULL.
+static UBYTE *timed_read_pic(const char *path, SHORT *w, SHORT *h, const struct TestOpts *o,
+                             struct Times *times) {
+    struct EClockVal t0, t1;
+
+    timer_now(&t0);
+    UBYTE *px = o->datatypes ? dt_read_pic(path, w, h, o->bpp) : png_read(path, w, h, o->bpp);
+    timer_now(&t1);
+    times->load_us += eclock_micros(&t0, &t1);
+    return px;
+}
+
 // png_write(), adding the time it took to times->save_us. Out of line: inlined
 // at its three calls, it took run_mode() over the stack limit.
-[[gnu::noinline]] static int timed_write_png(const char *path, const UBYTE *px,
+[[gnu::noinline]] static int timed_write_pic(const char *path, const UBYTE *px,
                                              const struct TestOpts *o, struct Times *times) {
     struct EClockVal t0, t1;
 
@@ -151,7 +166,7 @@ static bool write_failure_images(const char *name, const UBYTE *idx, const UBYTE
     int bpp = o->bpp;
 
     char *path = out_path(o, name, ".fail.png");
-    if (!path || timed_write_png(path, idx, o, times))
+    if (!path || timed_write_pic(path, idx, o, times))
         failed = true;
     else
         rptf("       captured %s", path);
@@ -179,7 +194,7 @@ static bool write_failure_images(const char *name, const UBYTE *idx, const UBYTE
         }
 
     path = out_path(o, name, ".diff.png");
-    if (!path || timed_write_png(path, d, o, times))
+    if (!path || timed_write_pic(path, d, o, times))
         failed = true;
     else
         rptf("       wrote difference to %s", path);
@@ -320,7 +335,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     }
     if (o->capture) {
         char *path = out_path(o, name, ".png");
-        if (!path || timed_write_png(path, idx, o, times))
+        if (!path || timed_write_pic(path, idx, o, times))
             failed = true;
         else
             rptf("captured %s (%lu.%03lums)", path,
@@ -333,12 +348,8 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     UBYTE *gold = NULL;
     {
         char *path = image_path(o->golden_dir, name, ".png");
-        if (path) {
-            timer_now(&t0);
-            gold = png_read(path, &gw, &gh, bpp);
-            timer_now(&t1);
-            times->load_us += eclock_micros(&t0, &t1);
-        }
+        if (path)
+            gold = timed_read_pic(path, &gw, &gh, o, times);
         if (!gold) {
             rpt_failure(name, us, "no golden at %s", path ? path : "?");
             free(path);

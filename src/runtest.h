@@ -22,6 +22,7 @@ struct TestOpts {
     int bpp;        // bytes per compared pixel: 1 (pen) or 3 (R8G8B8)
     bool capture;   // write the golden instead of comparing against it
     bool clip;      // obscuring clip layers are up; check them after the scene
+    bool datatypes; // load the goldens through datatypes.library, not libpng
     const char *dir;        // where this run's own images go
     const char *golden_dir; // where the references it compares against live
 };
