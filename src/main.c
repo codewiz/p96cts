@@ -11,7 +11,9 @@
 #include <proto/dos.h>
 #include <proto/intuition.h>
 #include <proto/graphics.h>
+#include <intuition/intuition.h>
 #include <intuition/screens.h>
+#include <graphics/layers.h>
 #include <graphics/rastport.h>
 #include <limits.h>
 #include <stdbool.h>
@@ -45,12 +47,51 @@ struct GfxBase *GfxBase;
 // it exits orphaning the screen and its bitmap.
 void __chkabort(void) {}
 
-// The check the run loop makes instead, between testcases.
-static bool user_break(void) {
-    if (!(SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C))
-        return false;
-    rpt(RPT_INFO, "***Break");
-    return true;
+// Open an active window covering the test screen. Without it the Shell window stays active, and
+// anything typed there makes the console hold our output until the line is entered, which blocks the
+// run. RMBTrap keeps the right mouse button from showing the screen's title bar over the scene.
+//
+// Returns NULL if the window does not open; the run works without it. The caller closes it with
+// CloseWindow().
+[[gnu::noinline]] static struct Window *open_key_window(struct Screen *scr) {
+    return OpenWindowTags(NULL,
+            WA_CustomScreen, (ULONG)scr,
+            WA_Left, 0,
+            WA_Top, 0,
+            WA_Width, scr->Width,
+            WA_Height, scr->Height,
+            WA_Backdrop, TRUE,
+            WA_Borderless, TRUE,
+            WA_Activate, TRUE,
+            WA_RMBTrap, TRUE,
+            WA_SimpleRefresh, TRUE,
+            WA_NoCareRefresh, TRUE,
+            WA_BackFill, (ULONG)LAYERS_NOBACKFILL,
+            WA_IDCMP, IDCMP_VANILLAKEY,
+            TAG_DONE);
+}
+
+// IDCMP_VANILLAKEY codes.
+#define CTRL_C 0x03
+#define ESC 0x1B
+
+// The check the run loop makes instead, between testcases: Ctrl-C typed in the
+// Shell window arrives as a signal, Ctrl-C or Esc in win as a key. win may be NULL.
+static bool user_break(struct Window *win) {
+    bool broke = SetSignal(0, SIGBREAKF_CTRL_C) & SIGBREAKF_CTRL_C;
+
+    if (win) {
+        struct IntuiMessage *msg;
+
+        while ((msg = (struct IntuiMessage *)GetMsg(win->UserPort))) {
+            if (msg->Class == IDCMP_VANILLAKEY && (msg->Code == CTRL_C || msg->Code == ESC))
+                broke = true;
+            ReplyMsg((struct Message *)msg);
+        }
+    }
+    if (broke)
+        rpt(RPT_INFO, "***Break");
+    return broke;
 }
 
 static const struct P96TestGroup *const GROUPS[] = {
@@ -418,6 +459,7 @@ static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
     struct EClockVal t0, t1;
     struct Times mode = {0};
     struct Screen *scr = NULL;
+    struct Window *win = NULL;
     struct BitMap *bm = NULL;
     struct RastPort rp_off, *rp, *bitmap_rp;
     const struct TestOpts topts = {
@@ -463,14 +505,17 @@ static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
         // SA_Behind for the reference run: it renders into its own bitmap and
         // only borrows this screen, so there is nothing to see on it. Opening
         // it in front would just black out the display for the whole run.
-        scr = OpenScreenTags(NULL, SA_DisplayID, id,
-                             SA_Width, o->monitor ? o->screen_w : STDSCREENWIDTH,
-                             SA_Height, o->monitor ? o->screen_h : STDSCREENHEIGHT,
-                             SA_Depth, o->depth, SA_Pens, (ULONG)no_pens,
-                             SA_Colors32, (ULONG)colors, SA_Quiet, TRUE,
-                             SA_Behind, o->monitor ? FALSE : TRUE,
-                             SA_ShowTitle, FALSE,
-                             TAG_DONE);
+        scr = OpenScreenTags(NULL,
+                SA_DisplayID, id,
+                SA_Width, o->monitor ? o->screen_w : STDSCREENWIDTH,
+                SA_Height, o->monitor ? o->screen_h : STDSCREENHEIGHT,
+                SA_Depth, o->depth,
+                SA_Pens, (ULONG)no_pens,
+                SA_Colors32, (ULONG)colors,
+                SA_Quiet, TRUE,
+                SA_Behind, o->monitor ? FALSE : TRUE,
+                SA_ShowTitle, FALSE,
+                TAG_DONE);
     }
     if (!scr) {
         rpt_errorf("OpenScreen failed");
@@ -478,6 +523,7 @@ static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
     }
 
     if (o->monitor) {
+        win = open_key_window(scr);
         rp = &scr->RastPort;
     } else {
         bm = rtg_alloc_reference(scr, o->screen_h, o->depth);
@@ -568,7 +614,7 @@ static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
             const struct P96Test *t = &GROUPS[g]->tests[i];
             char full[64];
 
-            if (user_break()) {
+            if (user_break(win)) {
                 broke = true;
                 goto cleanup;
             }
@@ -606,6 +652,8 @@ cleanup:
     layer_free();
     // The bitmap goes first: it was allocated with the screen's as friend.
     rtg_free_bitmap(bm);
+    if (win)
+        CloseWindow(win);
     CloseScreen(scr);
     return broke ? -1 : failures;
 }
