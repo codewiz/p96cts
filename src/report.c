@@ -6,6 +6,7 @@
 #include <stdlib.h>
 
 #include "report.h"
+#include "timer.h"
 
 // libnix's stdio.h declares asprintf but not vasprintf, even though
 // libc.a ships it; declare it the way that header would.
@@ -159,11 +160,24 @@ void rpt_planes(PLANEPTR const *planes, int depth) {
     rpt(RPT_INFO, line);
 }
 
-// Print "<what> <ms> rendering, <s> elapsed": the sum of the PASS/FAIL render
-// times, and the wall-clock time including OpenScreen(), readback and
-// comparison.
-void rpt_totals(const char *what, ULONG render_us, ULONG elapsed_ms) {
-    rptf("%s %lu.%03lums rendering, %lu.%03lus elapsed", what,
-         (unsigned long)(render_us / 1000), (unsigned long)(render_us % 1000),
-         (unsigned long)(elapsed_ms / 1000), (unsigned long)(elapsed_ms % 1000));
+// Print "<what> <ms> rendering, <ms> scene setup, <ms> loading PNGs, <ms> saving
+// PNGs, <s> elapsed": the sum of the PASS/FAIL render times, of the walls and
+// poisoned scenes laid before them, of the PNG reads and writes (left out when
+// nothing was written), and the wall-clock time, which also has OpenScreen(),
+// readback and comparison.
+void rpt_totals(const char *what, const struct Times *t, ULONG elapsed_ms) {
+    char *save = NULL;
+
+    if (t->save_us &&
+        asprintf(&save, ", %lu.%03lums saving PNGs", (unsigned long)(t->save_us / 1000),
+                 (unsigned long)(t->save_us % 1000)) < 0)
+        save = NULL;
+    rptf("%s %lu.%03lums rendering, %lu.%03lums scene setup, %lu.%03lums loading PNGs%s, "
+         "%lu.%03lus elapsed",
+         what, (unsigned long)(t->render_us / 1000), (unsigned long)(t->render_us % 1000),
+         (unsigned long)(t->setup_us / 1000), (unsigned long)(t->setup_us % 1000),
+         (unsigned long)(t->load_us / 1000), (unsigned long)(t->load_us % 1000),
+         save ? save : "", (unsigned long)(elapsed_ms / 1000),
+         (unsigned long)(elapsed_ms % 1000));
+    free(save);
 }

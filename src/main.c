@@ -405,13 +405,13 @@ static int parse_args(struct RunOpts *o) {
 }
 
 // Open the screen for one mode, run every selected testcase on it, report
-// the mode's totals, and tear it back down. Adds the render times to
-// *render_us. Returns the number of failures, or -1 on a user break.
-static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
+// the mode's totals, and tear it back down. Adds the mode's times to *run.
+// Returns the number of failures, or -1 on a user break.
+static int run_mode(struct RunOpts *o, ULONG id, struct Times *run) {
     int failures = 0;
     bool broke = false;
     struct EClockVal t0, t1;
-    ULONG mode_us = 0;
+    struct Times mode = {0};
     struct Screen *scr = NULL;
     struct BitMap *bm = NULL;
     struct RastPort rp_off, *rp, *bitmap_rp;
@@ -587,12 +587,12 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
                 rpt_skip(full, "not clippable");
                 continue;
             }
-            failures += run_test(t, full, rp, bitmap_rp, &topts, &mode_us);
+            failures += run_test(t, full, rp, bitmap_rp, &topts, &mode);
         }
     }
     timer_now(&t1);
-    rpt_totals("total", mode_us, eclock_millis(&t0, &t1));
-    *render_us += mode_us;
+    rpt_totals("total", &mode, eclock_millis(&t0, &t1));
+    times_add(run, &mode);
 
 cleanup:
     backdrop_free();
@@ -672,7 +672,7 @@ int main(void) {
         const int rtg_w = need_w > 640 ? need_w : 640;
         const int rtg_h = need_h > 480 ? need_h : 480;
         struct EClockVal t0, t1;
-        ULONG render_us = 0;
+        struct Times run = {0};
 
         timer_now(&t0);
         for (int i = 0; i < (int)countof(DEPTHS); i++) {
@@ -715,7 +715,7 @@ int main(void) {
                 goto out;
             }
 
-            const int r = run_mode(&o, id, &render_us);
+            const int r = run_mode(&o, id, &run);
             if (r < 0) {
                 rc = RETURN_WARN;
                 goto out;
@@ -724,9 +724,9 @@ int main(void) {
         }
         timer_now(&t1);
         rpt(RPT_INFO, "");
-        rpt_totals("all depths", render_us, eclock_millis(&t0, &t1));
+        rpt_totals("all depths", &run, eclock_millis(&t0, &t1));
     } else {
-        ULONG render_us = 0;
+        struct Times run = {0};
         ULONG id;
 
         // The driver run needs the exact mode named. The reference run needs
@@ -750,7 +750,7 @@ int main(void) {
             }
         }
 
-        const int r = run_mode(&o, id, &render_us);
+        const int r = run_mode(&o, id, &run);
         if (r < 0)
             rc = RETURN_WARN;
         else

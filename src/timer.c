@@ -56,3 +56,11 @@ ULONG eclock_micros(const struct EClockVal *t0, const struct EClockVal *t1) {
 ULONG eclock_millis(const struct EClockVal *t0, const struct EClockVal *t1) {
     return (ULONG)(eclock_ticks(t0, t1) * 1000ULL / eclock_freq);
 }
+
+// One mode's times into the run's.
+void times_add(struct Times *to, const struct Times *from) {
+    to->render_us += from->render_us;
+    to->setup_us += from->setup_us;
+    to->load_us += from->load_us;
+    to->save_us += from->save_us;
+}

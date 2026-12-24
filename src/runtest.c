@@ -113,18 +113,31 @@ static ULONG count_diffs(const UBYTE *idx, const UBYTE *gold,
     return bad;
 }
 
+// write_png(), adding the time it took to times->save_us. Out of line: inlined
+// at its three calls, it took run_mode() over the stack limit.
+[[gnu::noinline]] static int timed_write_png(const char *path, const UBYTE *px,
+                                             const struct TestOpts *o, struct Times *times) {
+    struct EClockVal t0, t1;
+
+    timer_now(&t0);
+    const int r = write_png(path, px, o->w, o->h, o->bpp);
+    timer_now(&t1);
+    times->save_us += eclock_micros(&t0, &t1);
+    return r;
+}
+
 // Keep what a failing scene rendered, and a picture of where it went wrong:
 // <test>.fail.png is the render itself, <test>.diff.png marks the differing
 // pixels in red over the golden dimmed to gray -- at full intensity the scene
 // buries a few single-pixel diffs. Returns true if an image could not be
 // written.
-static bool write_failure_images(const char *name, const UBYTE *idx,
-                                 const UBYTE *gold, const struct TestOpts *o) {
+static bool write_failure_images(const char *name, const UBYTE *idx, const UBYTE *gold,
+                                 const struct TestOpts *o, struct Times *times) {
     bool failed = false;
     int bpp = o->bpp;
 
     char *path = out_path(o, name, ".fail.png");
-    if (!path || write_png(path, idx, o->w, o->h, bpp))
+    if (!path || timed_write_png(path, idx, o, times))
         failed = true;
     else
         rptf("       captured %s", path);
@@ -152,7 +165,7 @@ static bool write_failure_images(const char *name, const UBYTE *idx,
         }
 
     path = out_path(o, name, ".diff.png");
-    if (!path || write_png(path, d, o->w, o->h, bpp))
+    if (!path || timed_write_png(path, d, o, times))
         failed = true;
     else
         rptf("       wrote difference to %s", path);
@@ -164,9 +177,8 @@ static bool write_failure_images(const char *name, const UBYTE *idx,
 // Compare a rendered scene against its golden and report the result: PASS, or
 // the differing pixel count, the first few differing pixels by coordinate.
 // Returns true when the scene fails.
-static bool diff_scene(const char *name, ULONG us, const UBYTE *idx,
-                       const UBYTE *gold, SHORT gw, SHORT gh,
-                       const struct TestOpts *o) {
+static bool diff_scene(const char *name, ULONG us, const UBYTE *idx, const UBYTE *gold, SHORT gw,
+                       SHORT gh, const struct TestOpts *o, struct Times *times) {
     int bpp = o->bpp;
     int shown = 0;
 
@@ -201,7 +213,7 @@ static bool diff_scene(const char *name, ULONG us, const UBYTE *idx,
         }
     if (bad > (ULONG)shown)
         rptf("       ... and %lu more", (unsigned long)(bad - shown));
-    write_failure_images(name, idx, gold, o);
+    write_failure_images(name, idx, gold, o, times);
     return true;
 }
 
@@ -240,8 +252,8 @@ static void reset_scene(struct RastPort *rp, const struct TestOpts *o) {
     rp->Mask = 0xFF;
 }
 
-// Render one testcase and capture or compare it, adding its render time to
-// *render_us. Returns true on failure.
+// Render one testcase and capture or compare it, adding where its time went to
+// *times. Returns true on failure.
 //
 // `name` is the testcase's full "<group>-<test>" name: the group qualifies it,
 // so two groups can both have an "edges" scene and their images cannot
@@ -249,7 +261,7 @@ static void reset_scene(struct RastPort *rp, const struct TestOpts *o) {
 // same bitmap with no Layer, so around a moved scene they also cover the screen
 // outside its layer.
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              struct RastPort *bitmap_rp, const struct TestOpts *o, ULONG *render_us) {
+              struct RastPort *bitmap_rp, const struct TestOpts *o, struct Times *times) {
     bool failed = false;
     int bpp = o->bpp;
     SHORT gw, gh;
@@ -264,11 +276,14 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
         .bpp = o->bpp,
         .depth = o->depth,
     };
+    timer_now(&t0);
     build_walls(bitmap_rp, &wall);
     reset_scene(rp, o);
+    timer_now(&t1);
+    times->setup_us += eclock_micros(&t0, &t1);
 
-    // The timed span is the scene render alone, blitter completion included;
-    // walls, readback and comparison are harness overhead and stay outside.
+    // The render time is the scene alone, blitter completion included; walls,
+    // readback and comparison are harness overhead and stay outside.
     timer_now(&t0);
 
     t->fn(rp, o->w, o->h);
@@ -278,7 +293,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     timer_now(&t1);
     const ULONG us = eclock_micros(&t0, &t1);
 
-    *render_us += us;
+    times->render_us += us;
     if (wall_broken(bitmap_rp, &wall, name, us))
         return true;
     if (o->clip && layer_clip_broken(name, us))
@@ -291,7 +306,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     }
     if (o->capture) {
         char *path = out_path(o, name, ".png");
-        if (!path || write_png(path, idx, o->w, o->h, bpp))
+        if (!path || timed_write_png(path, idx, o, times))
             failed = true;
         else
             rptf("captured %s (%lu.%03lums)", path,
@@ -304,8 +319,12 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     UBYTE *gold = NULL;
     {
         char *path = image_path(o->golden_dir, name, ".png");
-        if (path)
+        if (path) {
+            timer_now(&t0);
             gold = read_png(path, &gw, &gh, bpp);
+            timer_now(&t1);
+            times->load_us += eclock_micros(&t0, &t1);
+        }
         if (!gold) {
             rpt_failure(name, us, "no golden at %s", path ? path : "?");
             free(path);
@@ -315,7 +334,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
         free(path);
     }
 
-    failed = diff_scene(name, us, idx, gold, gw, gh, o);
+    failed = diff_scene(name, us, idx, gold, gw, gh, o, times);
     FreeVec(gold);
     FreeVec(idx);
     return failed;

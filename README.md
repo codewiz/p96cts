@@ -38,16 +38,19 @@ Output looks like:
            captured output/Z3660/320x200x8/DrawLine-complement.fail.png
            wrote difference to output/Z3660/320x200x8/DrawLine-complement.diff.png
     ...
-    total 1402.335ms rendering, 9.871s elapsed
+    total 1402.335ms rendering, 318.904ms scene setup, 2290.162ms loading PNGs, 61.207ms saving PNGs, 9.871s elapsed
 
 The `screen bitmap` and `scene` lines give the first and last byte of each,
 and on P96 their VRAM offsets (`P96BMA_MEMORY` - `P96BMA_BOARDMEMBASE`).
 Native screens print their bitplane pointers instead. BytesPerRow follows.
 
 PASS and FAIL lines give the scene's render time, up to the end of
-`WaitBlit()`. The `total` line gives their sum, then the mode's wall-clock
-time including `OpenScreen()`, readback and comparison. A run of all depths
-ends with an `all depths` line for the whole run.
+`WaitBlit()`. The `total` line gives their sum; the time spent setting up the
+scenes, painting the walls around them and poisoning them before each render;
+the time spent loading the golden PNGs, and saving captured and failure PNGs
+when there were any; then the mode's wall-clock time, which also has
+`OpenScreen()`, readback and comparison. A run of all depths ends with an
+`all depths` line for the whole run.
 
 Native AGA screens work too, testing graphics.library's own planar rendering
 against the same reference:

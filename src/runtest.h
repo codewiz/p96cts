@@ -26,7 +26,9 @@ struct TestOpts {
     const char *golden_dir; // where the references it compares against live
 };
 
+struct Times;
+
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              struct RastPort *bitmap_rp, const struct TestOpts *o, ULONG *render_us);
+              struct RastPort *bitmap_rp, const struct TestOpts *o, struct Times *times);
 
 #endif
