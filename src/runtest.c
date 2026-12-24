@@ -93,16 +93,30 @@ static bool pixel_matches(const UBYTE *idx, const UBYTE *gold, ULONG p,
                channel_matches(idx[p + 1], gold[p + 1], green) &&
                channel_matches(idx[p + 2], gold[p + 2], 5);
     }
-    return !memcmp(idx + p, gold + p, o->bpp);
+    if (o->bpp == 1)
+        return idx[p] == gold[p];
+    return idx[p] == gold[p] && idx[p + 1] == gold[p + 1] && idx[p + 2] == gold[p + 2];
 }
 
 // The comparison itself: how many pixels differ from the golden. Pixels under
 // the obscuring clip layers are excluded -- what a readback returns there is
 // not the scene's output -- as they are from the diff listing and diff image.
+//
+// A scene that matches byte for byte takes one memcmp(). Only CLIP has pixels
+// to leave out, so without it the loop skips layer_point_obscured().
 static ULONG count_diffs(const UBYTE *idx, const UBYTE *gold,
                          const struct TestOpts *o) {
+    const ULONG size = (ULONG)o->w * o->h * o->bpp;
     ULONG bad = 0;
 
+    if (!memcmp(idx, gold, size))
+        return 0;
+    if (!o->clip) {
+        for (ULONG p = 0; p < size; p += o->bpp)
+            if (!pixel_matches(idx, gold, p, o))
+                bad++;
+        return bad;
+    }
     for (SHORT y = 0; y < o->h; y++)
         for (SHORT x = 0; x < o->w; x++) {
             ULONG p = ((ULONG)y * o->w + x) * o->bpp;

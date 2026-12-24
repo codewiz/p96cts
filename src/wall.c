@@ -61,6 +61,39 @@ static int wall_shade(SHORT x, SHORT y) {
     return (brick + 2 * course) & 3;
 }
 
+// Check one wall row: row holds the w pixels read back from x0,y. Returns the
+// offset of the first pixel that is not its brick's shade, or -1. Goes a brick
+// at a time, since the shade only changes at a joint.
+static SHORT wall_row_broken(const struct Wall *wall, const UBYTE *row, SHORT x0, SHORT y,
+                             SHORT w) {
+    const SHORT bond = wall_bond(y);
+
+    for (SHORT x = 0; x < w;) {
+        SHORT end = (SHORT)(((x0 + x + bond) / WALL_CELL + 1) * WALL_CELL - bond - x0);
+        const int s = wall_shade((SHORT)(x0 + x), y);
+
+        if (end > w)
+            end = w;
+        if (wall->bpp == 3) {
+            const UBYTE *e = wall->shade_expect[s];
+
+            for (; x < end; x++) {
+                const UBYTE *q = row + (ULONG)x * 3;
+
+                if (q[0] != e[0] || q[1] != e[1] || q[2] != e[2])
+                    return x;
+            }
+        } else {
+            const UBYTE pen = WALL_SHADE[s].pen;
+
+            for (; x < end; x++)
+                if (row[x] != pen)
+                    return x;
+        }
+    }
+    return -1;
+}
+
 static void build_wall(struct RastPort *rp, SHORT bx, SHORT by, SHORT bw,
                        SHORT bh) {
     SHORT y = by;
@@ -181,21 +214,16 @@ bool wall_broken(struct RastPort *rp, const struct Wall *wall,
         if (!px)
             continue; // no memory to check with is not evidence of overdraw
 
-        for (SHORT y = 0; y < bh; y++)
-            for (SHORT x = 0; x < bw; x++) {
-                const UBYTE *q = px + ((ULONG)y * bw + x) * wall->bpp;
-                const int s = wall_shade((SHORT)(bx + x), (SHORT)(by + y));
+        for (SHORT y = 0; y < bh; y++) {
+            const SHORT x = wall_row_broken(wall, px + (ULONG)y * bw * wall->bpp, bx,
+                                            (SHORT)(by + y), bw);
 
-                if (wall->bpp == 3 ? q[0] == wall->shade_expect[s][0] &&
-                                         q[1] == wall->shade_expect[s][1] &&
-                                         q[2] == wall->shade_expect[s][2]
-                                   : q[0] == WALL_SHADE[s].pen)
-                    continue;
-                rpt_failure(name, micros, "drew outside the scene at %d,%d",
-                               bx + x, by + y);
-                FreeVec(px);
-                return true;
-            }
+            if (x < 0)
+                continue;
+            rpt_failure(name, micros, "drew outside the scene at %d,%d", bx + x, by + y);
+            FreeVec(px);
+            return true;
+        }
         FreeVec(px);
     }
     return false;
