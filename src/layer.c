@@ -106,10 +106,7 @@ struct RastPort *layer_install(struct BitMap *bm) {
 // the failure images; their pixels are excluded from the comparison either
 // way.
 //
-// Both layers are a multiple of 16 pixels wide because the snapshot below
-// reads them back with gfx_read_pens(), whose ReadPixelArray8 pads rows to
-// 16-pixel granules and would write past a narrower buffer. Their edges
-// still land mid-word, which is what matters for the fragments.
+// Both layers' edges land mid-word, which is what matters for the fragments.
 //
 // Requires layer_install() to have succeeded, so these sit in front of the
 // drawing layer. Returns false, having said why, if one cannot be created.

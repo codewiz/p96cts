@@ -12,6 +12,7 @@
 #include <proto/graphics.h>
 #include <graphics/gfxmacros.h>
 #include <graphics/rastport.h>
+#include <string.h>
 
 #include "gfx.h"
 #include "rtg.h"
@@ -62,15 +63,17 @@ static void free_temp_rastport(struct RastPort *temprp) {
     FreeBitMap(temprp->BitMap);
 }
 
-// Read a rectangle back as one pen per pixel, into a freshly AllocVec'd buffer
-// the caller FreeVec's, or NULL. Needs a bitmap addressed by pen.
+// Read a rectangle back as one pen per pixel, w bytes per row, into a freshly
+// AllocVec'd buffer the caller FreeVec's, or NULL. Needs a bitmap addressed by
+// pen.
 //
-// ReadPixelArray8 works in 16-pixel granules, so w must be a multiple of 16;
-// that is where the screen-width constraint on a run comes from.
-UBYTE *gfx_read_pens(struct RastPort *rp, SHORT x0, SHORT y0, SHORT w, SHORT h,
-                     int depth) {
+// ReadPixelArray8() stores each row padded to a multiple of 16 pixels (its
+// autodoc's WARNING section), so the buffer has room for that and the rows are
+// packed afterwards.
+UBYTE *gfx_read_pens(struct RastPort *rp, SHORT x0, SHORT y0, SHORT w, SHORT h, int depth) {
+    const ULONG stride = ((ULONG)w + 15) & ~15UL;
     struct RastPort temprp;
-    UBYTE *idx = (UBYTE *)AllocVec((ULONG)w * h, MEMF_ANY);
+    UBYTE *idx = (UBYTE *)AllocVec(stride * h, MEMF_ANY);
 
     if (!idx)
         return NULL;
@@ -82,10 +85,14 @@ UBYTE *gfx_read_pens(struct RastPort *rp, SHORT x0, SHORT y0, SHORT w, SHORT h,
 
     ReadPixelArray8(rp, x0, y0, x0 + w - 1, y0 + h - 1, idx, &temprp);
     free_temp_rastport(&temprp);
+    for (SHORT y = 1; y < h && stride != (ULONG)w; y++)
+        memmove(idx + (ULONG)y * w, idx + y * stride, w);
     return idx;
 }
 
-// The other direction: w x h pens from px into the rectangle at (x0, y0).
+// The other direction: w x h pens from px into the rectangle at (x0, y0). The
+// rows of px are w rounded up to a multiple of 16 bytes apart, as
+// WritePixelArray8() reads them.
 //
 // WritePixelArray8 converts the array in place and is documented to destroy it,
 // so callers must not expect px back intact.
