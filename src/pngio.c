@@ -32,8 +32,7 @@ static void build_palette(png_color *pal) {
     }
 }
 
-// --- dos.library I/O for libpng ---------------------------------------------
-
+// libpng's I/O through dos.library file handles.
 static void dos_write(png_structp png, png_bytep data, size_t length) {
     BPTR f = (BPTR)png_get_io_ptr(png);
 
@@ -50,10 +49,10 @@ static void dos_read(png_structp png, png_bytep data, size_t length) {
         png_error(png, "short read");
 }
 
-// --- write ------------------------------------------------------------------
-
-int write_png(const char *path, const UBYTE *px, SHORT w, SHORT h,
-                     int bpp) {
+// Write w by h pixels from px, rows packed, to a PNG at path: an 8-bit palette
+// PNG of pens with the run's palette when bpp is 1, 8-bit RGB when it is 3.
+// Returns 0 on success; on failure it prints an error and returns 1.
+int png_write(const char *path, const UBYTE *px, SHORT w, SHORT h, int bpp) {
     png_structp png = NULL;
     png_infop info = NULL;
     // static, not automatic: 768 bytes is a sixth of the 4K stack a Shell
@@ -96,9 +95,14 @@ int write_png(const char *path, const UBYTE *px, SHORT w, SHORT h,
     return 0;
 }
 
-// --- read -------------------------------------------------------------------
-
-UBYTE *read_png(const char *path, SHORT *w, SHORT *h, int bpp) {
+// Read the PNG at path, which must be an 8-bit palette PNG when bpp is 1 or
+// 8-bit RGB when it is 3: the stored bytes are what gets compared, so nothing
+// is converted.
+//
+// Returns a buffer of *w by *h pixels, rows packed, which the caller frees with
+// FreeVec(). Returns NULL if the file does not exist; for any other failure it
+// prints an error and returns NULL.
+UBYTE *png_read(const char *path, SHORT *w, SHORT *h, int bpp) {
     png_structp png = NULL;
     png_infop info = NULL;
     // volatile: written after setjmp and freed on the error path, so a

@@ -11,8 +11,7 @@
 
 #include <exec/types.h>
 
-int write_png(const char *path, const UBYTE *px, SHORT w, SHORT h,
-                     int bpp);
-UBYTE *read_png(const char *path, SHORT *w, SHORT *h, int bpp);
+int png_write(const char *path, const UBYTE *px, SHORT w, SHORT h, int bpp);
+UBYTE *png_read(const char *path, SHORT *w, SHORT *h, int bpp);
 
 #endif

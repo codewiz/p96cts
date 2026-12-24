@@ -71,7 +71,7 @@ static SHORT clip_depth;
 
 // Open layers.library and lay a single simple-refresh layer over bm, from
 // (x, y) to its bottom right corner. Returns the layer's RastPort to draw
-// through, or NULL, having said why.
+// through; on failure it prints an error and returns NULL.
 struct RastPort *layer_install(struct BitMap *bm, SHORT x, SHORT y) {
     // To the bitmap's own corner, not the screen's or the scene's: the
     // reference bitmap is deliberately far wider than the mode, and a layer
@@ -118,7 +118,8 @@ struct RastPort *layer_install(struct BitMap *bm, SHORT x, SHORT y) {
 // Both layers' edges land mid-word, which is what matters for the fragments.
 //
 // Requires layer_install() to have succeeded, so these sit in front of the
-// drawing layer. Returns false, having said why, if one cannot be created.
+// drawing layer. If a layer cannot be created, it prints an error and returns
+// false.
 bool layer_clip(struct BitMap *bm, SHORT w, SHORT h) {
     const SHORT vx = (SHORT)(w * 7 / 16 - 4), vw = 16;
     const SHORT vy0 = (SHORT)(h / 16), vy1 = (SHORT)(h - h / 9 - 1);

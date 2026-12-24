@@ -127,14 +127,14 @@ static ULONG count_diffs(const UBYTE *idx, const UBYTE *gold,
     return bad;
 }
 
-// write_png(), adding the time it took to times->save_us. Out of line: inlined
+// png_write(), adding the time it took to times->save_us. Out of line: inlined
 // at its three calls, it took run_mode() over the stack limit.
 [[gnu::noinline]] static int timed_write_png(const char *path, const UBYTE *px,
                                              const struct TestOpts *o, struct Times *times) {
     struct EClockVal t0, t1;
 
     timer_now(&t0);
-    const int r = write_png(path, px, o->w, o->h, o->bpp);
+    const int r = png_write(path, px, o->w, o->h, o->bpp);
     timer_now(&t1);
     times->save_us += eclock_micros(&t0, &t1);
     return r;
@@ -335,7 +335,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
         char *path = image_path(o->golden_dir, name, ".png");
         if (path) {
             timer_now(&t0);
-            gold = read_png(path, &gw, &gh, bpp);
+            gold = png_read(path, &gw, &gh, bpp);
             timer_now(&t1);
             times->load_us += eclock_micros(&t0, &t1);
         }

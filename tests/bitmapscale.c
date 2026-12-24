@@ -38,7 +38,7 @@
 // a palette screen and as their palette colors on a truecolor one.
 static struct BitMap *logo_source(struct RastPort *rp) {
     SHORT w, h;
-    UBYTE *pens = read_png(LOGO_PATH, &w, &h, 1);
+    UBYTE *pens = png_read(LOGO_PATH, &w, &h, 1);
 
     if (!pens)
         return NULL;
