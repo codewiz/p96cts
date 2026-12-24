@@ -111,6 +111,10 @@ static void wall_strips(const struct Wall *wall, SHORT rect[WALL_STRIPS][4]) {
 // formats quantize the channels as they render. Rather than predicting each
 // format's rounding, sample the first pixel of every shade from the freshly
 // painted wall; a shade the wall never shows is one no later check needs.
+//
+// One row per course, until all four shades are seen: four bricks side by side
+// have them all, so a strip at least 128 pixels wide needs its first row only.
+// Reading back the whole wall instead took longer than rendering the scenes.
 static void calibrate_shades(struct RastPort *rp, struct Wall *wall) {
     SHORT rect[WALL_STRIPS][4];
     int seen = 0;
@@ -119,26 +123,27 @@ static void calibrate_shades(struct RastPort *rp, struct Wall *wall) {
     for (int i = 0; i < WALL_STRIPS && seen != 0xF; i++) {
         const SHORT bx = rect[i][0], by = rect[i][1];
         const SHORT bw = rect[i][2], bh = rect[i][3];
-        UBYTE *px;
 
-        if (bw <= 0 || bh <= 0)
+        if (bw <= 0)
             continue;
-        px = rtg_read_rgb(rp, bx, by, bw, bh);
-        if (!px)
-            continue;
-        for (SHORT y = 0; y < bh && seen != 0xF; y++)
+        for (SHORT y = by; y < by + bh && seen != 0xF; y += WALL_CELL) {
+            UBYTE *px = rtg_read_rgb(rp, bx, y, bw, 1);
+
+            if (!px)
+                continue;
             for (SHORT x = 0; x < bw; x++) {
-                const int s = wall_shade((SHORT)(bx + x), (SHORT)(by + y));
+                const int s = wall_shade((SHORT)(bx + x), y);
 
                 if (seen & (1 << s))
                     continue;
-                const UBYTE *q = px + ((ULONG)y * bw + x) * 3;
+                const UBYTE *q = px + (ULONG)x * 3;
                 wall->shade_expect[s][0] = q[0];
                 wall->shade_expect[s][1] = q[1];
                 wall->shade_expect[s][2] = q[2];
                 seen |= 1 << s;
             }
-        FreeVec(px);
+            FreeVec(px);
+        }
     }
 }
 
