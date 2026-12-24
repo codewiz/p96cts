@@ -25,6 +25,10 @@ Output looks like:
 
     p96cts 1.0.1 (15.10.2026) by Bernie Innocenti
     testing Z3660 640x480x8 clut, scene 320x200
+    screen bitmap at $40096000-$400E0FFF, VRAM offset $096000-$0E0FFF
+    scene at $40096000-$400B52BF, VRAM offset $096000-$0B52BF
+    640 bytes per row
+
     PASS    1.210ms DrawLine-solid
     PASS    1.874ms DrawLine-pattern
     FAIL    2.012ms DrawLine-complement      4 of 64000 pixels differ
@@ -35,6 +39,10 @@ Output looks like:
            wrote difference to output/Z3660/320x200x8/DrawLine-complement.diff.png
     ...
     total 1402.335ms rendering, 9.871s elapsed
+
+The `screen bitmap` and `scene` lines give the first and last byte of each,
+and on P96 their VRAM offsets (`P96BMA_MEMORY` - `P96BMA_BOARDMEMBASE`).
+Native screens print their bitplane pointers instead. BytesPerRow follows.
 
 PASS and FAIL lines give the scene's render time, up to the end of
 `WaitBlit()`. The `total` line gives their sum, then the mode's wall-clock

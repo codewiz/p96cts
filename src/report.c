@@ -139,6 +139,26 @@ void rpt_skip(const char *name, const char *why) {
     free(buf);
 }
 
+// Print "<what> at $<first>-$<last>", the first and last byte of it, and their
+// VRAM offsets when base, the start of the board's VRAM, is known (not 0).
+void rpt_addr(const char *what, ULONG first, ULONG last, ULONG base) {
+    if (base)
+        rptf("%s at $%08lX-$%08lX, VRAM offset $%06lX-$%06lX", what, (unsigned long)first,
+             (unsigned long)last, (unsigned long)(first - base), (unsigned long)(last - base));
+    else
+        rptf("%s at $%08lX-$%08lX", what, (unsigned long)first, (unsigned long)last);
+}
+
+// Print the bitplane pointers of a native screen.
+void rpt_planes(PLANEPTR const *planes, int depth) {
+    char line[sizeof "screen bitplanes at" + 8 * 10];
+    int n = snprintf(line, sizeof line, "screen bitplanes at");
+
+    for (int i = 0; i < depth && i < 8; i++)
+        n += snprintf(line + n, sizeof line - n, " $%08lX", (unsigned long)planes[i]);
+    rpt(RPT_INFO, line);
+}
+
 // Print "<what> <ms> rendering, <s> elapsed": the sum of the PASS/FAIL render
 // times, and the wall-clock time including OpenScreen(), readback and
 // comparison.

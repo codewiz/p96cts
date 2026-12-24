@@ -520,6 +520,8 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
             o->clip ? " (clipped)" : o->layer ? " (layered)" : "");
     if (o->monitor && (scr->Width != o->screen_w || scr->Height != o->screen_h))
         rptf("screen opened %dx%d instead", scr->Width, scr->Height);
+    if (o->monitor)
+        rtg_report_address(scr->RastPort.BitMap, 0, 0, o->w, o->h);
     // Where a comparison reads from is determined by the scene, so it is not
     // worth a line; where a capture writes to is a side effect worth naming.
     if (o->capture)

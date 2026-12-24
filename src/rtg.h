@@ -25,6 +25,8 @@ void rtg_free_bitmap(struct BitMap *bm);
 struct BitMap *rtg_alloc_friend(struct BitMap *like, SHORT w, SHORT h);
 void rtg_free_friend(struct BitMap *bm);
 
+void rtg_report_address(struct BitMap *bm, SHORT x, SHORT y, SHORT w, SHORT h);
+
 ULONG rtg_rgbformat(struct BitMap *bm);
 const char *rtg_format_name(ULONG fmt);
 bool rtg_format_by_pen(ULONG fmt);

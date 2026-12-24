@@ -11,6 +11,7 @@
 
 #include <exec/libraries.h>
 #include <exec/types.h>
+#include <graphics/gfx.h>
 #include <stdbool.h>
 
 enum ReportKind {
@@ -36,6 +37,8 @@ void rpt_failure(const char *name, ULONG micros, const char *fmt, ...)
 
 void rpt_skip(const char *name, const char *why);
 void rpt_totals(const char *what, ULONG render_us, ULONG elapsed_ms);
+void rpt_addr(const char *what, ULONG first, ULONG last, ULONG base);
+void rpt_planes(PLANEPTR const *planes, int depth);
 
 void rpt_panic(void);
 

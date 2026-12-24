@@ -234,6 +234,43 @@ void rtg_free_friend(struct BitMap *bm) {
         FreeBitMap(bm);
 }
 
+// Print where the screen bitmap and the scene at x,y in it are, then the
+// bitmap's BytesPerRow. On P96 also their VRAM offsets (P96BMA_MEMORY -
+// P96BMA_BOARDMEMBASE), to tell whether the scene crosses a 1 MB boundary of
+// the board's VRAM; not for a bitmap paged out to Fast RAM. CyberGraphX only
+// has CYBRMATTR_DISPADR. A native screen prints its bitplane pointers instead.
+void rtg_report_address(struct BitMap *bm, SHORT x, SHORT y, SHORT w, SHORT h) {
+    ULONG addr = 0, base = 0, bpr, bpp = 0, rows = 0;
+    bool planar = false;
+
+    if (P96Base && p96GetBitMapAttr(bm, P96BMA_ISP96)) {
+        addr = p96GetBitMapAttr(bm, P96BMA_MEMORY);
+        if (p96GetBitMapAttr(bm, P96BMA_ISONBOARD))
+            base = p96GetBitMapAttr(bm, P96BMA_BOARDMEMBASE);
+        bpr = p96GetBitMapAttr(bm, P96BMA_BYTESPERROW);
+        bpp = p96GetBitMapAttr(bm, P96BMA_BYTESPERPIXEL);
+        rows = p96GetBitMapAttr(bm, P96BMA_HEIGHT);
+    } else if (!P96Base && GetCyberMapAttr(bm, CYBRMATTR_ISCYBERGFX)) {
+        addr = GetCyberMapAttr(bm, CYBRMATTR_DISPADR);
+        bpr = GetCyberMapAttr(bm, CYBRMATTR_XMOD);
+        bpp = GetCyberMapAttr(bm, CYBRMATTR_BPPIX);
+        rows = GetCyberMapAttr(bm, CYBRMATTR_HEIGHT);
+    } else {
+        planar = true;
+        bpr = bm->BytesPerRow;
+    }
+
+    if (planar) {
+        rpt_planes(bm->Planes, bm->Depth);
+    } else {
+        rpt_addr("screen bitmap", addr, addr + rows * bpr - 1, base);
+        rpt_addr("scene", addr + y * bpr + x * bpp, addr + (y + h - 1) * bpr + (x + w) * bpp - 1,
+                 base);
+    }
+    rptf("%lu bytes per row", (unsigned long)bpr);
+    rpt(RPT_INFO, "");
+}
+
 // --- pixel format -----------------------------------------------------------
 
 // The bitmap's pixel format, as an RGBFB_ code. A property of the bitmap,
