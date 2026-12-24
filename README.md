@@ -52,6 +52,8 @@ when there were any; then the mode's wall-clock time, which also has
 `OpenScreen()`, readback and comparison. A run of all depths ends with an
 `all depths` line for the whole run.
 
+Press Esc or Ctrl-C to stop a run after the current scene. In the Shell window, only Ctrl-C works.
+
 Native AGA screens work too, testing graphics.library's own planar rendering
 against the same reference:
 
