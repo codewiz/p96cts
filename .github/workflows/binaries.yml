@@ -54,16 +54,11 @@ jobs:
           "$HOME/$TOOLCHAIN_DIR/bin/m68k-amigaos-gcc" --version | head -1 |
             tee -a "$GITHUB_STEP_SUMMARY"
 
-      # The toolchain also brings the lha that packs the Aminet archive. A
-      # tag names the archive after itself, any other build after its commit.
+      # The toolchain also brings the lha that packs the Aminet archive. git
+      # describe names it: after the tag on a tagged commit, after the commits
+      # since the last tag otherwise.
       - name: Build the release
-        run: |
-          if [ "$GITHUB_REF_TYPE" = tag ]; then
-            TAG=$GITHUB_REF_NAME
-          else
-            TAG=${GITHUB_SHA::7}
-          fi
-          make -j"$(nproc)" release TAG="$TAG"
+        run: make -j"$(nproc)" release
 
       # The archive rather than the bare binary: it carries the golden set
       # built from the same commit, which is what makes a CI build directly

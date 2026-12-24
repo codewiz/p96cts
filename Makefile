@@ -154,9 +154,10 @@ optimize-goldens:
 # Aminet names archives without a version: "p96cts.lha" with its
 # "p96cts.readme" beside it, so a new release overwrites the old entry instead
 # of adding a second one. The version lives in the readme's Version: field and
-# in the program's own banner, both taken from TAG.
+# in the program's own banner, both from git describe: the tag's version on a
+# tagged commit, the commits since it otherwise.
 RELNAME = $(TARGET)
-RELVER = $(TAG:v%=%)
+RELVER = $(AMIGA_VERSION)
 
 # GitHub releases list one asset per release, so that copy keeps the version
 # in its name.
@@ -179,7 +180,6 @@ LOGO = logo/p96cts-logo-320x200x8.png
 # distributions now ship lhasa, which only extracts, so on most hosts this
 # wants the docker-release target below.
 release: $(TARGET)
-	@test -n "$(TAG)" || { echo "usage: make release TAG=v1.0" >&2; exit 2; }
 	rm -rf build-aminet $(RELNAME).lha $(RELNAME).readme $(GITHUB_LHA)
 	mkdir -p $(AMINET_DIR)
 	cp $(TARGET) README.md LICENSE $(AMINET_DIR)/
@@ -203,13 +203,19 @@ docker-clean:
 	$(DOCKER_RUN) make clean
 
 docker-release:
-	$(DOCKER_RUN) make release TAG=$(TAG)
+	$(DOCKER_RUN) make release
+
+# Sign TAG at the head of main and push it, which starts the Release
+# workflow; see tools/release-tag.sh. A dry run unless CONFIRM=yes:
+#   make release-tag TAG=v1.3 NOTES=tmp/v1.3-notes.md [CONFIRM=yes]
+release-tag:
+	tools/release-tag.sh "$(TAG)" "$(NOTES)" $(if $(filter yes,$(CONFIRM)),--confirm)
 
 # Upload TAG's release to Aminet, the archive attached to its GitHub release;
 # see tools/release-aminet.sh. A dry run unless CONFIRM=yes:
 #   make release-aminet TAG=v1.2 [CONFIRM=yes]
 release-aminet:
-	@tools/release-aminet.sh "$(TAG)" $(if $(filter yes,$(CONFIRM)),--confirm)
+	tools/release-aminet.sh "$(TAG)" $(if $(filter yes,$(CONFIRM)),--confirm)
 
 .PHONY: all clean check-c++ optimize-goldens release docker-build docker-clean \
-	docker-release release-aminet
+	docker-release release-tag release-aminet
