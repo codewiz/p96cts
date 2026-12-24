@@ -125,7 +125,7 @@ static void t_drawmodes(struct RastPort *rp, SHORT w, SHORT h) {
 // --- backfill ---------------------------------------------------------------
 
 // The backfill hook message, from the InstallLayerHook() autodoc; the NDK
-// headers lack it. Bounds is the rectangle to fill in RastPort coordinates,
+// headers lack it. Bounds is the rectangle to fill in bitmap coordinates,
 // OffsetX/OffsetY its top left corner in layer coordinates.
 struct BackFillMessage {
     struct Layer *Layer;
@@ -145,14 +145,18 @@ static LONG stripe(LONG lx, LONG ly) {
 
 // Backfill hook drawing diagonal stripes in layer coordinates, so the pattern
 // does not depend on how the area is split into rectangles. Fills each row one
-// run at a time.
+// run at a time, through a copy of the RastPort with Layer NULL, as the
+// InstallLayerHook() autodoc asks: the RastPort passed in can be the layer's
+// own, which would move Bounds by the layer's position a second time.
 static ULONG stripe_hook(struct Hook *hook __asm("a0"),
-                         struct RastPort *rp __asm("a2"),
+                         struct RastPort *layer_rp __asm("a2"),
                          struct BackFillMessage *m __asm("a1")) {
     const LONG ox = m->OffsetX - m->Bounds.MinX;
     const LONG oy = m->OffsetY - m->Bounds.MinY;
+    struct RastPort bare = *layer_rp, *rp = &bare;
 
     (void)hook;
+    bare.Layer = NULL;
     for (LONG y = m->Bounds.MinY; y <= m->Bounds.MaxY; y++) {
         for (LONG x = m->Bounds.MinX; x <= m->Bounds.MaxX;) {
             const LONG s = stripe(ox + x, oy + y);
