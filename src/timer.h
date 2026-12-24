@@ -13,5 +13,6 @@ void timer_close(void);
 
 void timer_now(struct EClockVal *now);
 ULONG eclock_micros(const struct EClockVal *t0, const struct EClockVal *t1);
+ULONG eclock_millis(const struct EClockVal *t0, const struct EClockVal *t1);
 
 #endif

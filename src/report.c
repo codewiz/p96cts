@@ -138,3 +138,12 @@ void rpt_skip(const char *name, const char *why) {
     rpt(RPT_SKIP, buf);
     free(buf);
 }
+
+// Print "<what> <ms> rendering, <s> elapsed": the sum of the PASS/FAIL render
+// times, and the wall-clock time including OpenScreen(), readback and
+// comparison.
+void rpt_totals(const char *what, ULONG render_us, ULONG elapsed_ms) {
+    rptf("%s %lu.%03lums rendering, %lu.%03lus elapsed", what,
+         (unsigned long)(render_us / 1000), (unsigned long)(render_us % 1000),
+         (unsigned long)(elapsed_ms / 1000), (unsigned long)(elapsed_ms % 1000));
+}

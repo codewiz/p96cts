@@ -26,6 +26,6 @@ struct TestOpts {
 };
 
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              const struct TestOpts *o);
+              const struct TestOpts *o, ULONG *render_us);
 
 #endif

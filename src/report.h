@@ -35,6 +35,7 @@ void rpt_failure(const char *name, ULONG micros, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)));
 
 void rpt_skip(const char *name, const char *why);
+void rpt_totals(const char *what, ULONG render_us, ULONG elapsed_ms);
 
 void rpt_panic(void);
 

@@ -240,13 +240,14 @@ static void reset_scene(struct RastPort *rp, const struct TestOpts *o) {
     rp->Mask = 0xFF;
 }
 
-// Render one testcase and capture or compare it. Returns true on failure.
+// Render one testcase and capture or compare it, adding its render time to
+// *render_us. Returns true on failure.
 //
 // `name` is the testcase's full "<group>-<test>" name: the group qualifies it,
 // so two groups can both have an "edges" scene and their images cannot
 // collide in golden/.
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              const struct TestOpts *o) {
+              const struct TestOpts *o, ULONG *render_us) {
     bool failed = false;
     int bpp = o->bpp;
     SHORT gw, gh;
@@ -269,6 +270,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     timer_now(&t1);
     const ULONG us = eclock_micros(&t0, &t1);
 
+    *render_us += us;
     if (wall_broken(rp, &wall, name, us))
         return true;
     if (o->clip && layer_clip_broken(name, us))

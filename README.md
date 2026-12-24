@@ -25,14 +25,21 @@ Output looks like:
 
     p96cts 1.0.1 (15.10.2026) by Bernie Innocenti
     testing Z3660 640x480x8 clut, scene 320x200
-    PASS DrawLine-solid
-    PASS DrawLine-pattern
-    FAIL DrawLine-complement      4 of 64000 pixels differ
+    PASS    1.210ms DrawLine-solid
+    PASS    1.874ms DrawLine-pattern
+    FAIL    2.012ms DrawLine-complement      4 of 64000 pixels differ
            at 247, 72 golden  89, got 166
            at  73,128 golden 202, got  53
            ... and 2 more
            captured output/Z3660/320x200x8/DrawLine-complement.fail.png
            wrote difference to output/Z3660/320x200x8/DrawLine-complement.diff.png
+    ...
+    total 1402.335ms rendering, 9.871s elapsed
+
+PASS and FAIL lines give the scene's render time, up to the end of
+`WaitBlit()`. The `total` line gives their sum, then the mode's wall-clock
+time including `OpenScreen()`, readback and comparison. A run of all depths
+ends with an `all depths` line for the whole run.
 
 Native AGA screens work too, testing graphics.library's own planar rendering
 against the same reference:

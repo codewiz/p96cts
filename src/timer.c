@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: 0BSD
 //
-// Scene timing. ReadEClock() gives a monotonic 64-bit tick count at the E
+// Scene and run timing. ReadEClock() gives a monotonic 64-bit tick count at the E
 // clock rate (~709 kHz PAL) in one cheap call, immune to the system clock
 // being set mid-run -- which is what rules out GetSysTime(), and DateStamp()
 // only ticks 50 times a second. timer.device is opened only to reach the
@@ -40,12 +40,19 @@ void timer_now(struct EClockVal *now) {
     ReadEClock(now);
 }
 
-// Microseconds elapsed from t0 to t1.
-ULONG eclock_micros(const struct EClockVal *t0, const struct EClockVal *t1) {
-    const unsigned long long a =
-        ((unsigned long long)t0->ev_hi << 32) | t0->ev_lo;
-    const unsigned long long b =
-        ((unsigned long long)t1->ev_hi << 32) | t1->ev_lo;
+static unsigned long long eclock_ticks(const struct EClockVal *t0, const struct EClockVal *t1) {
+    const unsigned long long a = ((unsigned long long)t0->ev_hi << 32) | t0->ev_lo;
+    const unsigned long long b = ((unsigned long long)t1->ev_hi << 32) | t1->ev_lo;
 
-    return (ULONG)((b - a) * 1000000ULL / eclock_freq);
+    return b - a;
+}
+
+// Microseconds from t0 to t1. A ULONG overflows after 71 minutes.
+ULONG eclock_micros(const struct EClockVal *t0, const struct EClockVal *t1) {
+    return (ULONG)(eclock_ticks(t0, t1) * 1000000ULL / eclock_freq);
+}
+
+// Milliseconds from t0 to t1, for a whole run.
+ULONG eclock_millis(const struct EClockVal *t0, const struct EClockVal *t1) {
+    return (ULONG)(eclock_ticks(t0, t1) * 1000ULL / eclock_freq);
 }

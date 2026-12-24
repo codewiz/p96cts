@@ -382,11 +382,14 @@ static int parse_args(struct RunOpts *o) {
     return set_depth(o, o->depth);
 }
 
-// Open the screen for one mode, run every selected testcase on it, and tear
-// it back down. Returns the number of failures, or -1 on a user break.
-static int run_mode(struct RunOpts *o, ULONG id) {
+// Open the screen for one mode, run every selected testcase on it, report
+// the mode's totals, and tear it back down. Adds the render times to
+// *render_us. Returns the number of failures, or -1 on a user break.
+static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
     int failures = 0;
     bool broke = false;
+    struct EClockVal t0, t1;
+    ULONG mode_us = 0;
     struct Screen *scr = NULL;
     struct BitMap *bm = NULL;
     struct RastPort rp_off, *rp;
@@ -403,6 +406,7 @@ static int run_mode(struct RunOpts *o, ULONG id) {
         .golden_dir = o->golden_dir,
     };
 
+    timer_now(&t0);
     gfx_truecolor = o->depth > 8;
 
     // A screen is opened either way. The driver run renders into it, since
@@ -551,9 +555,12 @@ static int run_mode(struct RunOpts *o, ULONG id) {
                 rpt_skip(full, "not clippable");
                 continue;
             }
-            failures += run_test(t, full, rp, &topts);
+            failures += run_test(t, full, rp, &topts, &mode_us);
         }
     }
+    timer_now(&t1);
+    rpt_totals("total", mode_us, eclock_millis(&t0, &t1));
+    *render_us += mode_us;
 
 cleanup:
     backdrop_free();
@@ -631,7 +638,10 @@ int main(void) {
         static const int DEPTHS[] = {8, 15, 16, 24, 32};
         const int rtg_w = o.w > 640 ? o.w : 640;
         const int rtg_h = o.h > 480 ? o.h : 480;
+        struct EClockVal t0, t1;
+        ULONG render_us = 0;
 
+        timer_now(&t0);
         for (int i = 0; i < (int)countof(DEPTHS); i++) {
             const int depth = DEPTHS[i];
             ULONG id;
@@ -672,14 +682,18 @@ int main(void) {
                 goto out;
             }
 
-            const int r = run_mode(&o, id);
+            const int r = run_mode(&o, id, &render_us);
             if (r < 0) {
                 rc = RETURN_WARN;
                 goto out;
             }
             failures += r;
         }
+        timer_now(&t1);
+        rpt(RPT_INFO, "");
+        rpt_totals("all depths", render_us, eclock_millis(&t0, &t1));
     } else {
+        ULONG render_us = 0;
         ULONG id;
 
         // The driver run needs the exact mode named. The reference run needs
@@ -703,7 +717,7 @@ int main(void) {
             }
         }
 
-        const int r = run_mode(&o, id);
+        const int r = run_mode(&o, id, &render_us);
         if (r < 0)
             rc = RETURN_WARN;
         else
