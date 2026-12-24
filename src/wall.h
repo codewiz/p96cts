@@ -10,9 +10,10 @@
 
 struct RastPort;
 
-// A scene rendered at the origin of a larger screen. The walls are what is
-// left of the screen: to the right of the scene, and below it.
+// A scene rendered at scene_x,scene_y of a larger screen. The walls are the
+// rest of the screen: left and right of the scene, above and below it.
 struct Wall {
+    SHORT scene_x, scene_y;
     SHORT scene_w, scene_h;
     SHORT screen_w, screen_h;
     int bpp;    // bytes per pixel the run compares in, 1 or 3

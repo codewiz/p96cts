@@ -15,6 +15,7 @@ struct RastPort;
 // Everything running one testcase needs to know, and nothing more: main.c
 // fills one per mode from its own argument bookkeeping.
 struct TestOpts {
+    SHORT x, y;             // scene's top left corner in the bitmap
     SHORT w, h;             // scene: the region rendered and compared
     SHORT screen_w, screen_h;
     int depth;
@@ -26,6 +27,6 @@ struct TestOpts {
 };
 
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              const struct TestOpts *o, ULONG *render_us);
+              struct RastPort *bitmap_rp, const struct TestOpts *o, ULONG *render_us);
 
 #endif

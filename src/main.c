@@ -133,6 +133,7 @@ struct RunOpts {
     bool capture;
     bool layer; // draw through a Layer rather than a bare RastPort
     bool clip;  // lay two obscuring layers over the scene; implies layer
+    SHORT layer_x, layer_y; // the layer's top left corner, and so the scene's
     bool all_depths; // MODE gave no depth: run every depth the monitor offers
     bool fixed_size; // ... and MODE gave the size to run them at
 
@@ -212,9 +213,11 @@ static void usage(void) {
         "                 least 640x480 on an RTG board\n"
         "  TEST/K         one testcase as <group>-<test>; all of them by default\n"
         "  CAPTURE/S      write the reference instead of comparing against it\n"
-        "  LAYER/S        draw through a Layer covering the whole bitmap\n"
+        "  LAYERX/K/N     draw through a Layer from this x, and LAYERY's y, to the\n"
+        "  LAYERY/K/N     bitmap's bottom right corner; the scene sits at its top\n"
+        "                 left corner. LAYERX=0 is a Layer over the whole bitmap\n"
         "  CLIP/S         also lay two thin layers over the scene, so drawing\n"
-        "                 is genuinely split against ClipRects; implies LAYER\n"
+        "                 is genuinely split against ClipRects; implies LAYERX=0\n"
         "  OUTDIR/K       output directory (default output/<monitor>/<scene>x<depth>)\n"
         "  GOLDENDIR/K    reference directory (default golden/<scene>x<depth>)\n"
         "  SCENE/K        region rendered and compared, as WxH (default 320x200)\n"
@@ -256,6 +259,19 @@ static bool parse_mode(const char *s, SHORT *w, SHORT *h, int *depth) {
     return true;
 }
 
+// LAYERX or LAYERY, 0 when not given. Up to 32767: layer bounds and RastPort
+// coordinates are WORDs.
+static bool parse_layer_pos(const LONG *arg, const char *name, SHORT *pos) {
+    const LONG v = arg ? *arg : 0;
+
+    if (v < 0 || v > SHRT_MAX) {
+        printf("%s must be 0 through %d\n", name, SHRT_MAX);
+        return false;
+    }
+    *pos = (SHORT)v;
+    return true;
+}
+
 // Settle everything the command line has to say. Returns RETURN_OK, or the
 // code main should exit with having printed why. The caller free_args() either
 // way once it is done with the strings, which point into what this allocates.
@@ -265,16 +281,17 @@ static int parse_args(struct RunOpts *o) {
         /* [1] = */ "MODE,"
         /* [2] = */ "TEST/K,"
         /* [3] = */ "CAPTURE/S,"
-        /* [4] = */ "LAYER/S,"
-        /* [5] = */ "CLIP/S,"
-        /* [6] = */ "OUTDIR/K,"
-        /* [7] = */ "GOLDENDIR/K,"
-        /* [8] = */ "SCENE/K,"
-        /* [9] = */ "REPORTFILE/K,"
-        /* [10] = */ "LISTMODES/S,"
-        /* [11] = */ "LISTTESTS/S,"
-        /* [12] = */ "HELP=--help=-h/S";
-    LONG args[13];
+        /* [4] = */ "LAYERX/K/N,"
+        /* [5] = */ "LAYERY/K/N,"
+        /* [6] = */ "CLIP/S,"
+        /* [7] = */ "OUTDIR/K,"
+        /* [8] = */ "GOLDENDIR/K,"
+        /* [9] = */ "SCENE/K,"
+        /* [10] = */ "REPORTFILE/K,"
+        /* [11] = */ "LISTMODES/S,"
+        /* [12] = */ "LISTTESTS/S,"
+        /* [13] = */ "HELP=--help=-h/S";
+    LONG args[14];
 
     memset(o, 0, sizeof *o);
     memset(args, 0, sizeof args);
@@ -286,7 +303,7 @@ static int parse_args(struct RunOpts *o) {
         return RETURN_FAIL;
     }
 
-    if (args[12]) {
+    if (args[13]) {
         printf("%s\n", VERSION_LINE);
         usage();
         return RETURN_WARN;
@@ -299,17 +316,22 @@ static int parse_args(struct RunOpts *o) {
     o->depth = 8;
     o->test = args[2] ? (const char *)args[2] : NULL;
     o->capture = args[3] != 0;
-    o->clip = args[5] != 0;
-    o->layer = args[4] != 0 || o->clip; // the clip layers need one to obscure
+    o->clip = args[6] != 0;
+    if (!parse_layer_pos((const LONG *)args[4], "LAYERX", &o->layer_x) ||
+        !parse_layer_pos((const LONG *)args[5], "LAYERY", &o->layer_y))
+        return RETURN_ERROR;
+    // Either position draws through a layer, LAYERX=0 one at the origin; so
+    // does CLIP, whose layers need a drawing layer to obscure.
+    o->layer = args[4] || args[5] || o->clip;
     if (o->clip && o->capture) {
         // The comparison excludes the covered pixels, so clipped runs use the
         // ordinary goldens; a capture would record the clip layers into them.
         printf("CAPTURE and CLIP do not combine; capture without CLIP\n");
         return RETURN_ERROR;
     }
-    o->report_file = args[9] ? (const char *)args[9] : NULL;
-    o->list_modes = args[10] != 0;
-    o->list_tests = args[11] != 0;
+    o->report_file = args[10] ? (const char *)args[10] : NULL;
+    o->list_modes = args[11] != 0;
+    o->list_tests = args[12] != 0;
 
     // The reference run is the absence of a board, which as a positional
     // argument needs a name of its own. Internally it stays NULL, which is
@@ -329,7 +351,7 @@ static int parse_args(struct RunOpts *o) {
         return RETURN_ERROR;
     }
 
-    if (args[8] && !parse_scene((const char *)args[8], &o->w, &o->h)) {
+    if (args[9] && !parse_scene((const char *)args[9], &o->w, &o->h)) {
         printf("SCENE must be WxH\n");
         return RETURN_ERROR;
     }
@@ -351,12 +373,12 @@ static int parse_args(struct RunOpts *o) {
     o->all_depths = !mode_depth;
     o->fixed_size = args[1] != 0;
     if (!o->screen_w)
-        o->screen_w = o->w;
+        o->screen_w = o->layer_x + o->w;
     if (!o->screen_h)
-        o->screen_h = o->h;
-    if (o->screen_w < o->w || o->screen_h < o->h) {
-        printf("mode %dx%d is smaller than the %dx%d scene\n", o->screen_w,
-               o->screen_h, o->w, o->h);
+        o->screen_h = o->layer_y + o->h;
+    if (o->screen_w < o->layer_x + o->w || o->screen_h < o->layer_y + o->h) {
+        printf("mode %dx%d is smaller than the %dx%d scene at %d,%d\n", o->screen_w, o->screen_h,
+               o->w, o->h, o->layer_x, o->layer_y);
         return RETURN_ERROR;
     }
 
@@ -377,8 +399,8 @@ static int parse_args(struct RunOpts *o) {
     if (!validate_test(o->test))
         return RETURN_ERROR;
 
-    o->golden_override = args[7] ? (const char *)args[7] : NULL;
-    o->out_override = args[6] ? (const char *)args[6] : NULL;
+    o->golden_override = args[8] ? (const char *)args[8] : NULL;
+    o->out_override = args[7] ? (const char *)args[7] : NULL;
     return set_depth(o, o->depth);
 }
 
@@ -392,8 +414,10 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
     ULONG mode_us = 0;
     struct Screen *scr = NULL;
     struct BitMap *bm = NULL;
-    struct RastPort rp_off, *rp;
+    struct RastPort rp_off, *rp, *bitmap_rp;
     const struct TestOpts topts = {
+        .x = o->layer_x,
+        .y = o->layer_y,
         .w = o->w,
         .h = o->h,
         .screen_w = o->screen_w,
@@ -482,9 +506,9 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
 
     // The mode asked for is not always the mode that opens, and drawing into
     // scr->RastPort is unclipped.
-    if (o->monitor && (scr->Width < o->w || scr->Height < o->h)) {
-        rpt_errorf("screen opened %dx%d, smaller than the %dx%d scene",
-                      scr->Width, scr->Height, o->w, o->h);
+    if (o->monitor && (scr->Width < o->layer_x + o->w || scr->Height < o->layer_y + o->h)) {
+        rpt_errorf("screen opened %dx%d, smaller than the %dx%d scene at %d,%d", scr->Width,
+                   scr->Height, o->w, o->h, o->layer_x, o->layer_y);
         failures = 1;
         goto cleanup;
     }
@@ -492,10 +516,13 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
     // Every scene so far is drawn through a RastPort with no Layer, which is
     // the unclipped path. An application draws into a window, so its calls
     // reach the driver split against a ClipRect list instead. This layer
-    // covers the whole bitmap and so clips nothing, which makes the same
-    // golden set the assertion: the two paths must produce identical pixels.
+    // covers the bitmap from LAYERX,LAYERY on and so clips nothing, which
+    // makes the same golden set the assertion: the two paths must produce
+    // identical pixels. The walls are drawn through bitmap_rp, which has no
+    // Layer.
+    bitmap_rp = rp;
     if (o->layer) {
-        struct RastPort *layer_rp = layer_install(rp->BitMap);
+        struct RastPort *layer_rp = layer_install(rp->BitMap, o->layer_x, o->layer_y);
 
         if (!layer_rp) {
             failures = 1;
@@ -511,17 +538,20 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
         }
     }
 
+    char at[24] = "";
+    if (o->layer_x || o->layer_y)
+        snprintf(at, sizeof at, " at %d,%d", o->layer_x, o->layer_y);
     rpt(RPT_INFO, "");
-    rptf("testing %s %dx%dx%d %s, scene %dx%d%s",
+    rptf("testing %s %dx%dx%d %s, scene %dx%d%s%s",
             o->monitor ? o->monitor : "softrast",
             o->screen_w, o->screen_h, o->depth,
             rtg_format_name(rtg_rgbformat(rp->BitMap)),
-            o->w, o->h,
+            o->w, o->h, at,
             o->clip ? " (clipped)" : o->layer ? " (layered)" : "");
     if (o->monitor && (scr->Width != o->screen_w || scr->Height != o->screen_h))
         rptf("screen opened %dx%d instead", scr->Width, scr->Height);
     if (o->monitor)
-        rtg_report_address(scr->RastPort.BitMap, 0, 0, o->w, o->h);
+        rtg_report_address(scr->RastPort.BitMap, o->layer_x, o->layer_y, o->w, o->h);
     // Where a comparison reads from is determined by the scene, so it is not
     // worth a line; where a capture writes to is a side effect worth naming.
     if (o->capture)
@@ -557,7 +587,7 @@ static int run_mode(struct RunOpts *o, ULONG id, ULONG *render_us) {
                 rpt_skip(full, "not clippable");
                 continue;
             }
-            failures += run_test(t, full, rp, &topts, &mode_us);
+            failures += run_test(t, full, rp, bitmap_rp, &topts, &mode_us);
         }
     }
     timer_now(&t1);
@@ -630,16 +660,17 @@ int main(void) {
 
     if (o.all_depths) {
         // Every depth the run supports, at the size MODE gave, or else each
-        // at the smallest mode that contains the scene, but at least 640x480
-        // on an RTG board: the blitter may not handle narrower screens. The
-        // Trio64's doesn't, and a driver then draws with the CPU, leaving the
-        // blitter untested.
+        // at the smallest mode that contains the scene at its LAYERX,LAYERY,
+        // but at least 640x480 on an RTG board: the blitter may not handle
+        // narrower screens. The Trio64's doesn't, and a driver then draws with
+        // the CPU, leaving the blitter untested.
         //
         // A depth the monitor does not offer is noted and skipped: boards
         // legitimately lack pixel formats.
         static const int DEPTHS[] = {8, 15, 16, 24, 32};
-        const int rtg_w = o.w > 640 ? o.w : 640;
-        const int rtg_h = o.h > 480 ? o.h : 480;
+        const int need_w = o.layer_x + o.w, need_h = o.layer_y + o.h;
+        const int rtg_w = need_w > 640 ? need_w : 640;
+        const int rtg_h = need_h > 480 ? need_h : 480;
         struct EClockVal t0, t1;
         ULONG render_us = 0;
 
@@ -658,7 +689,7 @@ int main(void) {
             } else if (o.monitor) {
                 int mw = 0, mh = 0;
 
-                id = pick_mode(o.w, o.h, depth, o.monitor, &mw, &mh);
+                id = pick_mode(need_w, need_h, depth, o.monitor, &mw, &mh);
                 if (id == INVALID_MODE) {
                     rptf("no %d-bit %s mode, skipped", depth, o.monitor);
                     continue;

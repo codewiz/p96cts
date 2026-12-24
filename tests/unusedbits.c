@@ -115,8 +115,8 @@ static void scene_blit(struct RastPort *rp, SHORT w, SHORT h) {
             continue;
         rtg_write_native(&src, 0, 0, half, h, px, 0, 0, stride, fmt);
         FreeVec(px);
-        BltBitMap(bm, 0, 0, rp->BitMap, (SHORT)(i * half), 0, half, h, 0xc0,
-                  0xff, NULL);
+        BltBitMap(bm, 0, 0, rp->BitMap, (SHORT)(gfx_origin_x(rp) + i * half), gfx_origin_y(rp),
+                  half, h, 0xc0, 0xff, NULL);
     }
     WaitBlit();
     rtg_free_friend(bm);

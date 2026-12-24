@@ -1,15 +1,17 @@
 // SPDX-License-Identifier: 0BSD
 //
-// The screen is bigger than the scene and nothing clips a testcase's drawing --
-// the RastPort has either no Layer at all or one covering the whole bitmap, and
-// neither trims anything. The leftover area is walled off the way
-// MungWall fences a heap allocation: painted before a testcase runs, checked
-// after, and any change to it is the testcase writing where it must not.
+// The screen is bigger than the scene, and a testcase's drawing is not clipped
+// to the scene: the RastPort has either no Layer at all or one from the scene's
+// top left corner to the bitmap's bottom right. The rest of the screen is
+// walled off the way MungWall fences a heap allocation: painted before a
+// testcase runs, checked after, and any change to it is the testcase writing
+// where it must not.
 //
 // Split out of main.c, which is left with argument parsing and the run loop.
 
 #include <proto/exec.h>
 #include <graphics/rastport.h>
+#include <string.h>
 
 #include "gfx.h"
 #include "report.h"
@@ -87,16 +89,22 @@ static void build_wall(struct RastPort *rp, SHORT bx, SHORT by, SHORT bw,
     }
 }
 
-// The two wall strips: right of the scene, and below it.
-static void wall_strips(const struct Wall *wall, SHORT rect[2][4]) {
-    rect[0][0] = wall->scene_w;
-    rect[0][1] = 0;
-    rect[0][2] = (SHORT)(wall->screen_w - wall->scene_w);
-    rect[0][3] = wall->screen_h;
-    rect[1][0] = 0;
-    rect[1][1] = wall->scene_h;
-    rect[1][2] = wall->scene_w;
-    rect[1][3] = (SHORT)(wall->screen_h - wall->scene_h);
+#define WALL_STRIPS 4
+
+// The wall strips as x, y, width, height: left and right of the scene, the
+// whole height of the screen, then above and below it. A strip with no width
+// or height is empty.
+static void wall_strips(const struct Wall *wall, SHORT rect[WALL_STRIPS][4]) {
+    const SHORT x = wall->scene_x, y = wall->scene_y;
+    const SHORT x2 = (SHORT)(x + wall->scene_w), y2 = (SHORT)(y + wall->scene_h);
+    const SHORT r[WALL_STRIPS][4] = {
+        {0, 0, x, wall->screen_h},
+        {x2, 0, (SHORT)(wall->screen_w - x2), wall->screen_h},
+        {x, 0, wall->scene_w, y},
+        {x, y2, wall->scene_w, (SHORT)(wall->screen_h - y2)},
+    };
+
+    memcpy(rect, r, sizeof r);
 }
 
 // A truecolor screen does not read back the nominal shade values: 15/16-bit
@@ -104,11 +112,11 @@ static void wall_strips(const struct Wall *wall, SHORT rect[2][4]) {
 // format's rounding, sample the first pixel of every shade from the freshly
 // painted wall; a shade the wall never shows is one no later check needs.
 static void calibrate_shades(struct RastPort *rp, struct Wall *wall) {
-    SHORT rect[2][4];
+    SHORT rect[WALL_STRIPS][4];
     int seen = 0;
 
     wall_strips(wall, rect);
-    for (int i = 0; i < 2 && seen != 0xF; i++) {
+    for (int i = 0; i < WALL_STRIPS && seen != 0xF; i++) {
         const SHORT bx = rect[i][0], by = rect[i][1];
         const SHORT bw = rect[i][2], bh = rect[i][3];
         UBYTE *px;
@@ -134,14 +142,16 @@ static void calibrate_shades(struct RastPort *rp, struct Wall *wall) {
     }
 }
 
+// rp has no Layer, so the walls also cover the screen left of and above a moved
+// scene's layer.
 void build_walls(struct RastPort *rp, struct Wall *wall) {
+    SHORT rect[WALL_STRIPS][4];
+
     rp->Mask = 0xFF;
-    if (wall->screen_w > wall->scene_w)
-        build_wall(rp, wall->scene_w, 0,
-                   (SHORT)(wall->screen_w - wall->scene_w), wall->screen_h);
-    if (wall->screen_h > wall->scene_h)
-        build_wall(rp, 0, wall->scene_h, wall->scene_w,
-                   (SHORT)(wall->screen_h - wall->scene_h));
+    wall_strips(wall, rect);
+    for (int i = 0; i < WALL_STRIPS; i++)
+        if (rect[i][2] > 0 && rect[i][3] > 0)
+            build_wall(rp, rect[i][0], rect[i][1], rect[i][2], rect[i][3]);
     if (wall->bpp == 3)
         calibrate_shades(rp, wall);
 }
@@ -150,11 +160,11 @@ void build_walls(struct RastPort *rp, struct Wall *wall) {
 // `micros` is the scene's render time, passed through to the verdict line.
 bool wall_broken(struct RastPort *rp, const struct Wall *wall,
                  const char *name, ULONG micros) {
-    SHORT rect[2][4];
+    SHORT rect[WALL_STRIPS][4];
 
     wall_strips(wall, rect);
 
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < WALL_STRIPS; i++) {
         const SHORT bx = rect[i][0], by = rect[i][1];
         const SHORT bw = rect[i][2], bh = rect[i][3];
         UBYTE *px;

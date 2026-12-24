@@ -41,6 +41,9 @@ void gfx_clear(struct RastPort *rp, SHORT w, SHORT h, ULONG color);
 void gfx_fill(struct RastPort *rp, SHORT x1, SHORT y1, SHORT x2, SHORT y2,
                  ULONG color);
 
+SHORT gfx_origin_x(const struct RastPort *rp);
+SHORT gfx_origin_y(const struct RastPort *rp);
+
 // --- readback ---------------------------------------------------------------
 
 UBYTE *gfx_read_pens(struct RastPort *rp, SHORT x0, SHORT y0, SHORT w, SHORT h,

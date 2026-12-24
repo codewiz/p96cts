@@ -10,6 +10,7 @@
 
 #include <proto/exec.h>
 #include <proto/graphics.h>
+#include <graphics/clip.h>
 #include <graphics/gfxmacros.h>
 #include <graphics/rastport.h>
 #include <string.h>
@@ -40,6 +41,18 @@ void gfx_fill(struct RastPort *rp, SHORT x1, SHORT y1, SHORT x2, SHORT y2,
 // Fill the whole scene with one color, as above. 0 is black either way.
 void gfx_clear(struct RastPort *rp, SHORT w, SHORT h, ULONG color) {
     gfx_fill(rp, 0, 0, w - 1, h - 1, color);
+}
+
+// Where scene point 0,0 is in rp's bitmap: the drawing layer's top left corner,
+// which LAYERX and LAYERY move. RastPort calls go through the layer and need
+// nothing; the calls that take the bitmap itself, such as BltBitMap() and
+// BitMapScale(), add these to their destination.
+SHORT gfx_origin_x(const struct RastPort *rp) {
+    return rp->Layer ? rp->Layer->bounds.MinX : 0;
+}
+
+SHORT gfx_origin_y(const struct RastPort *rp) {
+    return rp->Layer ? rp->Layer->bounds.MinY : 0;
 }
 
 // --- readback ---------------------------------------------------------------

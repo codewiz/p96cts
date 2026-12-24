@@ -172,8 +172,9 @@ static ULONG stripe_hook(struct Hook *hook __asm("a0"),
     return 0;
 }
 
-// Origin of the scene's layer: odd and different on each axis, so layer and
-// bitmap coordinates differ, and so do the X and Y offsets.
+// Origin of the scene's hook layer, from the scene's own: odd and different on
+// each axis, so layer and bitmap coordinates differ, and so do the X and Y
+// offsets.
 #define HOOK_LAYER_X 3
 #define HOOK_LAYER_Y 5
 
@@ -213,9 +214,10 @@ static void t_backfill(struct RastPort *rp, SHORT w, SHORT h) {
         LayersBase = opened = OpenLibrary((STRPTR)"layers.library", 39);
     if (LayersBase && (li = NewLayerInfo())) {
         InstallLayerInfoHook(li, LAYERS_NOBACKFILL);
-        l = CreateUpfrontHookLayer(li, rp->BitMap, HOOK_LAYER_X, HOOK_LAYER_Y,
-                                   w - 1, h - 1, LAYERSIMPLE,
-                                   LAYERS_NOBACKFILL, NULL);
+        const SHORT ox = gfx_origin_x(rp), oy = gfx_origin_y(rp);
+
+        l = CreateUpfrontHookLayer(li, rp->BitMap, ox + HOOK_LAYER_X, oy + HOOK_LAYER_Y,
+                                   ox + w - 1, oy + h - 1, LAYERSIMPLE, LAYERS_NOBACKFILL, NULL);
         if (l)
             InstallLayerHook(l, &hook);
     }

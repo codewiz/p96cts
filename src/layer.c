@@ -15,6 +15,12 @@
 // reference and any difference is the clipped path diverging from the plain
 // one.
 //
+// LAYERX and LAYERY put the layer's top left corner elsewhere in the bitmap,
+// and with it every scene: a way to draw at a given VRAM address, such as
+// across a 1 MB boundary, without touching the scenes. The layer still runs
+// to the bitmap's bottom right corner; the walls around the scene are drawn
+// without it, and cover the screen left of and above the layer too.
+//
 // layer_clip() then makes the clipping real: two thin upfront layers crossing
 // the scene, so the drawing layer's ClipRect list has genuine holes and the
 // calls arrive at the driver in several fragments. The ordinary goldens stay
@@ -49,6 +55,9 @@ struct Library *LayersBase;
 // layer_info's own front-to-back list, which is what layer_free() walks.
 static struct Layer_Info *layer_info;
 
+// The drawing layer's top left corner in the bitmap: the scene's origin.
+static SHORT origin_x, origin_y;
+
 // What each clip layer held right after its fill, in front-to-back list
 // order, and the depth to read it back at. A snapshot rather than a
 // recomputation because the fill comes back quantized by the screen's own
@@ -60,13 +69,13 @@ static struct Layer_Info *layer_info;
 static UBYTE *clip_snap[MAX_CLIP_LAYERS];
 static SHORT clip_depth;
 
-// Open layers.library and lay a single simple-refresh layer over the whole of
-// bm. Returns the layer's RastPort to draw through, or NULL, having said why.
-struct RastPort *layer_install(struct BitMap *bm) {
-    // The bitmap's own size, not the screen's or the scene's: the reference
-    // bitmap is deliberately far wider than the mode, and a layer narrower
-    // than the bitmap would clip the walls rather than let a stray write
-    // break them.
+// Open layers.library and lay a single simple-refresh layer over bm, from
+// (x, y) to its bottom right corner. Returns the layer's RastPort to draw
+// through, or NULL, having said why.
+struct RastPort *layer_install(struct BitMap *bm, SHORT x, SHORT y) {
+    // To the bitmap's own corner, not the screen's or the scene's: the
+    // reference bitmap is deliberately far wider than the mode, and a layer
+    // ending sooner would clip a stray write rather than let it break a wall.
     const LONG w = GetBitMapAttr(bm, BMA_WIDTH);
     const LONG h = GetBitMapAttr(bm, BMA_HEIGHT);
 
@@ -80,15 +89,15 @@ struct RastPort *layer_install(struct BitMap *bm) {
         rpt_errorf("NewLayerInfo failed");
         return NULL;
     }
-    // Corners are inclusive, and the layer sits at the bitmap's origin so
-    // layer-relative coordinates are the bitmap's own: a scene needs no idea
-    // that it is being clipped at all.
-    struct Layer *l = CreateUpfrontLayer(layer_info, bm, 0, 0, w - 1, h - 1,
-                                         LAYERSIMPLE, NULL);
+    // Corners are inclusive. Layer-relative coordinates are the scene's own,
+    // so the scenes run unchanged when clipped or moved.
+    struct Layer *l = CreateUpfrontLayer(layer_info, bm, x, y, w - 1, h - 1, LAYERSIMPLE, NULL);
     if (!l) {
-        rpt_errorf("CreateUpfrontLayer %ldx%ld failed", (long)w, (long)h);
+        rpt_errorf("CreateUpfrontLayer %d,%d-%ld,%ld failed", x, y, (long)(w - 1), (long)(h - 1));
         return NULL;
     }
+    origin_x = x;
+    origin_y = y;
     return l->rp;
 }
 
@@ -124,8 +133,8 @@ bool layer_clip(struct BitMap *bm, SHORT w, SHORT h) {
     };
 
     for (int i = 0; i < (int)countof(r); i++) {
-        struct Layer *l = CreateUpfrontLayer(layer_info, bm, r[i].x0, r[i].y0,
-                                             r[i].x1, r[i].y1, LAYERSIMPLE,
+        struct Layer *l = CreateUpfrontLayer(layer_info, bm, origin_x + r[i].x0, origin_y + r[i].y0,
+                                             origin_x + r[i].x1, origin_y + r[i].y1, LAYERSIMPLE,
                                              NULL);
         if (!l) {
             rpt_errorf("CreateUpfrontLayer for clip layer %d failed", i);
@@ -215,11 +224,13 @@ bool layer_clip_broken(const char *name, ULONG micros) {
 // Whether scene point (x, y) lies under one of the obscuring clip layers --
 // every layer above the bottom-most, which is the drawing layer, straight
 // off layers.library's own front-to-back list. Layer bounds are bitmap
-// coordinates, which the drawing layer's origin placement makes the scene's
-// own. False whenever no clipping is installed, so callers need not test.
+// coordinates: the scene's plus the drawing layer's origin. False whenever no
+// clipping is installed, so callers need not test.
 bool layer_point_obscured(SHORT x, SHORT y) {
     if (!layer_info)
         return false;
+    x += origin_x;
+    y += origin_y;
     for (struct Layer *l = layer_info->top_layer; l && l->back; l = l->back)
         if (x >= l->bounds.MinX && x <= l->bounds.MaxX &&
             y >= l->bounds.MinY && y <= l->bounds.MaxY)
@@ -242,6 +253,7 @@ void layer_free(void) {
         DisposeLayerInfo(layer_info);
     }
     layer_info = NULL;
+    origin_x = origin_y = 0;
     if (LayersBase)
         CloseLibrary(LayersBase);
     LayersBase = NULL;

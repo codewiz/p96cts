@@ -264,7 +264,8 @@ static void t_sizes(struct RastPort *rp, SHORT w, SHORT h) {
 // color.
 //
 // BltBitMap() rather than BltBitMapRastPort(), which has no plane-mask
-// argument. The destination is the RastPort's own bitmap either way.
+// argument. The destination is the RastPort's own bitmap either way, at the
+// scene's origin in it (gfx_origin_x()).
 //
 // The one scene on the hash source rather than the wordmark. A mask has to be
 // checked bit by bit, and the wordmark carries four pens: masks that differ
@@ -275,6 +276,7 @@ static const UBYTE MASKS[] = {0xFF, 0x0F, 0x55, 0x81};
 
 static void t_planemask(struct RastPort *rp, SHORT w, SHORT h) {
     SHORT band = h / NMASKS;
+    const SHORT ox = gfx_origin_x(rp), oy = gfx_origin_y(rp);
     struct GlyphPlanar s;
 
     gfx_clear(rp, w, h, 0);
@@ -297,7 +299,7 @@ static void t_planemask(struct RastPort *rp, SHORT w, SHORT h) {
         // a changed pen, and EOR, where the mask has to be applied to the
         // combination rather than to the source alone.
         for (SHORT i = 0; i + SRC_W <= w - 4; i += SRC_W + 6)
-            BltBitMap(&s.bm, 0, 0, rp->BitMap, i + 2, y, SRC_W, 8,
+            BltBitMap(&s.bm, 0, 0, rp->BitMap, ox + i + 2, oy + y, SRC_W, 8,
                       (i / (SRC_W + 6)) & 1 ? 0x60 : 0xC0, MASKS[r], NULL);
     }
 

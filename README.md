@@ -78,7 +78,7 @@ it runs every depth the monitor offers at that size.
 | `MODE` | Screen mode as `WxHxD`, or `WxH` for every supported depth (default: every supported depth) |
 | `TEST/K` | One testcase as `<group>-<test>`; all of them by default |
 | `CAPTURE/S` | Write the reference instead of comparing against it |
-| `LAYER/S` | Draw through a Layer covering the whole bitmap (see below) |
+| `LAYERX/K/N`, `LAYERY/K/N` | Draw through a Layer whose top left corner, and the scene's, is at this position (see below) |
 | `CLIP/S` | Also lay two layers over the scene, so drawing is really clipped |
 | `SCENE/K` | Region rendered and compared, as `WxH` (default `320x200`) |
 | `GOLDENDIR/K` | Reference directory (default `golden/<scene>x<depth>`) |
@@ -92,10 +92,10 @@ it runs every depth the monitor offers at that size.
 ### Layered rendering
 
 Scenes draw into a bare RastPort by default, but applications draw into
-windows, through a Layer. `LAYER/S` draws through one covering the whole
+windows, through a Layer. `LAYERX=0` draws through one covering the whole
 bitmap, which clips nothing, so the same goldens apply:
 
-    p96cts PAL 320x256x8 LAYER
+    p96cts PAL 320x256x8 LAYERX=0
 
 `ScrollRaster-amounts` fails here on purpose: AmigaOS 3.x graphics.library
 handles a scroll past the rectangle's extent differently with and without a
@@ -104,13 +104,25 @@ Layer, on AGA and P96 alike. The failure is the reproducer.
 
 ### Clipping
 
-`CLIP/S` (implies `LAYER`) also crosses the scene with two thin layers, so
+`CLIP/S` (implies `LAYERX=0`) also crosses the scene with two thin layers, so
 every call reaches the driver split into fragments:
 
     p96cts UAE CLIP
 
 The comparison excludes the covered pixels, so the same goldens apply. Scenes
 that cannot run clipped are skipped.
+
+
+### Moving the scene
+
+With `LAYERX` or `LAYERY` above 0, the layer runs from that position to the
+bottom right corner of the screen bitmap, and the scene sits at its top left
+corner. A driver then draws at other VRAM addresses and at x positions that
+are not a multiple of 16, with the same goldens:
+
+    p96cts CyberVision 1024x768x16 LAYERX=600 LAYERY=500
+
+The `scene` line shows whether the scene crosses a 1 MB boundary.
 
 
 ## Test Results
@@ -326,7 +338,7 @@ The two free P96 releases almost everyone runs:
   [HstWB Installer package](https://github.com/henrikstengaard/picasso96-package)
   drops in. The API and the rest of the tree are still 2.0.
 
-Three `BltPattern` scenes fail on both through a Layer (`LAYER` and `CLIP`)
+Three `BltPattern` scenes fail on both through a Layer (`LAYERX=0` and `CLIP`)
 and pass on a bare RastPort. The results are identical across machines,
 emulators and graphics.library versions, but differ between the two rtg
 builds:

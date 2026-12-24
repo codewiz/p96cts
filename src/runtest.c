@@ -245,18 +245,26 @@ static void reset_scene(struct RastPort *rp, const struct TestOpts *o) {
 //
 // `name` is the testcase's full "<group>-<test>" name: the group qualifies it,
 // so two groups can both have an "edges" scene and their images cannot
-// collide in golden/.
+// collide in golden/. The walls are drawn through bitmap_rp, a RastPort on the
+// same bitmap with no Layer, so around a moved scene they also cover the screen
+// outside its layer.
 bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
-              const struct TestOpts *o, ULONG *render_us) {
+              struct RastPort *bitmap_rp, const struct TestOpts *o, ULONG *render_us) {
     bool failed = false;
     int bpp = o->bpp;
     SHORT gw, gh;
     struct EClockVal t0, t1;
-    struct Wall wall = {o->w, o->h, o->screen_w, o->screen_h, o->bpp,
-                        o->depth, {{0}}};
-
-    // Before reset_scene, so the testcase inherits its render state reset.
-    build_walls(rp, &wall);
+    struct Wall wall = {
+        .scene_x = o->x,
+        .scene_y = o->y,
+        .scene_w = o->w,
+        .scene_h = o->h,
+        .screen_w = o->screen_w,
+        .screen_h = o->screen_h,
+        .bpp = o->bpp,
+        .depth = o->depth,
+    };
+    build_walls(bitmap_rp, &wall);
     reset_scene(rp, o);
 
     // The timed span is the scene render alone, blitter completion included;
@@ -271,7 +279,7 @@ bool run_test(const struct P96Test *t, const char *name, struct RastPort *rp,
     const ULONG us = eclock_micros(&t0, &t1);
 
     *render_us += us;
-    if (wall_broken(rp, &wall, name, us))
+    if (wall_broken(bitmap_rp, &wall, name, us))
         return true;
     if (o->clip && layer_clip_broken(name, us))
         return true;

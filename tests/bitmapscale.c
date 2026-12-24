@@ -95,8 +95,8 @@ static void scale_into(struct BitMap *src, SHORT sx, SHORT sy, SHORT sw,
     bsa.bsa_XDestFactor = xdf;
     bsa.bsa_YSrcFactor = ysf;
     bsa.bsa_YDestFactor = ydf;
-    bsa.bsa_DestX = (UWORD)dx;
-    bsa.bsa_DestY = (UWORD)dy;
+    bsa.bsa_DestX = (UWORD)(dx + gfx_origin_x(rp));
+    bsa.bsa_DestY = (UWORD)(dy + gfx_origin_y(rp));
     bsa.bsa_SrcBitMap = src;
     bsa.bsa_DestBitMap = rp->BitMap;
     BitMapScale(&bsa);
