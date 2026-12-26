@@ -135,7 +135,7 @@ The `scene` line shows whether the scene crosses a 1 MB boundary.
 These are from emulators. If you have an Amiga with an RTG board, please run
 the suite and share your results in an issue.
 
-### Amiberry
+### P96 3.7 on Amiberry
 
 | scene | PAL | uaegfx | CyberVision | ZZ9000 | PicassoII |
 |---|---|---|---|---|---|
@@ -162,11 +162,11 @@ the suite and share your results in an issue.
 | BltBitMap-sizes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-planemask | ✅ | ✅ | ✅ | ✅ | ✅ |
 | BltBitMap-writemask | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BltBitMap-stencil | [❌](https://github.com/codewiz/p96cts/issues/6) | [✅](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
+| BltBitMap-stencil | ✅ | [✅](https://github.com/BlitterStudio/amiberry/pull/2791) | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) |
 | BitMapScale-up | ✅ | ✅ | ✅ | ✅ | ✅ |
-| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ | ✅ | ✅ |
@@ -183,7 +183,7 @@ A ❌ links to the bug it found. A `-` is untested.
   bitmap take that path.
 
 
-### Copperline
+### P96 3.7 on Copperline
 
 | scene | PAL | Z3660 | PicassoII |
 |---|---|---|---|
@@ -212,9 +212,9 @@ A ❌ links to the bug it found. A `-` is untested.
 | BltBitMap-writemask | ✅ | ✅ | ✅ |
 | BltBitMap-stencil | ✅ | ✅ | ✅ |
 | BltBitMap-shallow | ✅ | ✅ | ✅ |
-| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-down | ✅ | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) |
 | BitMapScale-up | ✅ | ✅ | ✅ |
-| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/5) | [❌](https://github.com/codewiz/p96cts/issues/5) |
+| BitMapScale-ratios | ✅ | [❌](https://github.com/codewiz/p96cts/issues/10) | [❌](https://github.com/codewiz/p96cts/issues/10) |
 | ScrollRaster-directions | ✅ | ✅ | ✅ |
 | ScrollRaster-drawmodes | ✅ | ✅ | ✅ |
 | ScrollRaster-backfill | ✅ | ✅ | ✅ |
